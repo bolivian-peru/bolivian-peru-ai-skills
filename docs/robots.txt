@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://bolivian-peru.github.io/bolivian-peru-ai-skills/sitemap.xml
