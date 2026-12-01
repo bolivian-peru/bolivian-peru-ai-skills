@@ -1,0 +1,342 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:proxy-autopilot:schema:reply-plan:2",
+  "title": "Reply plan, schema version 2",
+  "description": "The typed plan an executor writes before any reply is drafted or sent. Version 2 is not a superset of the as-built (version 1) plan. It changes volumeGB to volume{value, unit} and ownerAsk from text to an object, and it adds schemaVersion, readId, paidStep, claims, followUpOf, lang and promises[].note. A wrapper must map both changed fields back for an as-built checker, and no such wrapper exists yet; a binding states which version to write in its key planVersion. Every string is capped at 4,000 characters so the checker's patterns stay bounded. This schema checks the shape of one plan only. Cross-record rules (every inbound message addressed, every earlier promise dispositioned, read freshness, facts version, allowed amounts, voice, body and claims rules) are enforced by scripts/lint-reply.mjs against the read record and the binding's lint profile, not by this schema. Binding-specific narrowing of enums (for example which paidStep types a brand offers) comes from the lint profile. A valid plan grants nothing: the dispatch gates decide whether it may be sent.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "readId",
+    "class",
+    "goal",
+    "addressed",
+    "promises",
+    "corrections",
+    "partnerVetted",
+    "nextStep",
+    "paidStep",
+    "claims",
+    "ownerAsk",
+    "lines"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "description": "Always 2. A plan without this field is an as-built (version 1) plan and is not valid here.",
+      "const": 2
+    },
+    "readId": {
+      "description": "Id of the read record this plan was written from. The lint refuses the plan when the record is missing, belongs to another read, is too old, or the conversation head or facts version has changed since.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000
+    },
+    "class": {
+      "description": "Message class. It sets the autonomy ceiling and which amounts are allowed.",
+      "enum": ["info", "support", "money", "supply", "partner"]
+    },
+    "goal": {
+      "description": "What this reply is meant to achieve, in one sentence.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000,
+      "pattern": "\\S"
+    },
+    "volume": {
+      "description": "Volume the counterpart stated, when one was stated. Volume-dependent amounts are allowed only with this field set.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "unit"],
+      "properties": {
+        "value": { "type": "number", "minimum": 0 },
+        "unit": { "type": "string", "minLength": 1, "maxLength": 4000 }
+      }
+    },
+    "addressed": {
+      "description": "One entry per inbound message since our last reply. The lint requires every inbound id in the read record to appear here.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/addressedItem" }
+    },
+    "promises": {
+      "description": "One entry per earlier promise listed in the read record. The lint requires a disposition for each.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/promiseItem" }
+    },
+    "corrections": {
+      "description": "Earlier statements of ours that this reply corrects, one string each. Empty when nothing is corrected.",
+      "type": "array",
+      "items": { "type": "string", "minLength": 1, "maxLength": 4000 }
+    },
+    "partnerVetted": {
+      "description": "Whether a partner counterpart has been vetted. Use n/a when the conversation is not a partner matter. The lint also refuses reply lines on a plan of class partner unless this is yes.",
+      "enum": ["yes", "no", "needs_owner", "n/a"]
+    },
+    "nextStep": {
+      "description": "What we do next on this conversation, recorded as the next action in the CRM. The lint requires it to be non-empty when the plan has reply lines.",
+      "type": "string",
+      "maxLength": 4000
+    },
+    "paidStep": { "$ref": "#/$defs/paidStep" },
+    "claims": {
+      "description": "Every factual claim made in the lines, each with its evidence. A line that says something works, passes or is fixed needs a matching entry of kind test or live-read.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/claim" }
+    },
+    "ownerAsk": {
+      "description": "One yes or no question for the owner, or null. Required (non-null) when the plan has no reply lines.",
+      "oneOf": [
+        { "type": "null" },
+        { "$ref": "#/$defs/ownerAsk" }
+      ]
+    },
+    "lines": {
+      "description": "The reply, one message per item. Empty when the plan only records an owner ask.",
+      "type": "array",
+      "maxItems": 8,
+      "items": { "type": "string", "minLength": 1, "maxLength": 4000, "pattern": "\\S" }
+    },
+    "single": {
+      "description": "Kept for compatibility with the as-built plan: true when the lines are sent as one message.",
+      "type": "boolean"
+    },
+    "followUpOf": {
+      "description": "Ledger id of a reconciled earlier attempt that this plan deliberately follows up. Never set for an automatic retry.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000
+    },
+    "lang": {
+      "description": "Language the reply is written in, as a language code. The lint reads it for W1 and B13 when the read record carries no language.",
+      "type": "string",
+      "maxLength": 4000
+    }
+  },
+  "allOf": [
+    {
+      "description": "An item deferred to the owner means no reply lines and one owner ask.",
+      "if": {
+        "required": ["addressed"],
+        "properties": {
+          "addressed": {
+            "type": "array",
+            "contains": {
+              "type": "object",
+              "required": ["status"],
+              "properties": { "status": { "const": "deferred:owner" } }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "ownerAsk": { "type": "object" },
+          "lines": { "type": "array", "maxItems": 0 }
+        }
+      }
+    },
+    {
+      "description": "An unvetted partner means no reply lines and one owner ask.",
+      "if": {
+        "required": ["partnerVetted"],
+        "properties": { "partnerVetted": { "enum": ["no", "needs_owner"] } }
+      },
+      "then": {
+        "properties": {
+          "ownerAsk": { "type": "object" },
+          "lines": { "type": "array", "maxItems": 0 }
+        }
+      }
+    },
+    {
+      "description": "A plan without reply lines must carry an owner ask, otherwise there is nothing to store.",
+      "if": {
+        "required": ["lines"],
+        "properties": { "lines": { "type": "array", "maxItems": 0 } }
+      },
+      "then": {
+        "properties": { "ownerAsk": { "type": "object" } }
+      }
+    }
+  ],
+  "$defs": {
+    "msgId": {
+      "description": "Id of a message in the source conversation, as printed by the read verb.",
+      "oneOf": [
+        { "type": "string", "minLength": 1, "maxLength": 4000 },
+        { "type": "integer" }
+      ]
+    },
+    "addressedItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["msgId", "status"],
+      "properties": {
+        "msgId": { "$ref": "#/$defs/msgId" },
+        "status": {
+          "description": "answer: a line answers it. ack: a line acknowledges it. deferred:owner: it needs an owner decision. deferred:them: we wait for the counterpart.",
+          "enum": ["answer", "ack", "deferred:owner", "deferred:them"]
+        },
+        "quote": {
+          "description": "The reply line that answers or acknowledges this message, quoted.",
+          "type": "string",
+          "maxLength": 4000
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": ["status"],
+            "properties": { "status": { "enum": ["answer", "ack"] } }
+          },
+          "then": {
+            "required": ["quote"],
+            "properties": { "quote": { "type": "string", "minLength": 1, "pattern": "\\S" } }
+          }
+        }
+      ]
+    },
+    "promiseItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["msgId", "status"],
+      "properties": {
+        "msgId": { "$ref": "#/$defs/msgId" },
+        "status": {
+          "description": "kept: done, with proof in the note. withdrawn: explicitly taken back in this reply. open: still owed.",
+          "enum": ["kept", "withdrawn", "open"]
+        },
+        "note": { "type": "string", "maxLength": 4000 }
+      }
+    },
+    "paidStep": {
+      "description": "The one paid next step this reply ends on, or none with an allowed reason. Selected from account state, never invented.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "reason"],
+      "properties": {
+        "type": {
+          "description": "Kind of paid step. The binding's lint profile lists which of these the brand offers.",
+          "enum": ["signup", "topup", "rental", "key", "order", "renewal", "test", "none"]
+        },
+        "reason": {
+          "description": "Why this step fits the account state. For type none, one of the allowed reasons.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "offerRef": {
+          "description": "Key of the offer in the live offer list, when the step refers to one. The lint resolves it as an own key of the list.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": ["type"],
+            "properties": { "type": { "const": "none" } }
+          },
+          "then": {
+            "properties": {
+              "reason": {
+                "type": "string",
+                "enum": ["fix-first", "owner-deferred", "stale-check", "opted-out", "payer-needs-fix", "handoff"]
+              }
+            }
+          }
+        }
+      ]
+    },
+    "claim": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["text", "kind", "evidenceRef"],
+      "properties": {
+        "text": {
+          "description": "The claim as it appears in a reply line. To back a line it must be the whole line or hold the claim wording.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "kind": {
+          "description": "fact: a key in the live facts. live-read: a system-of-record read made this cycle. test: a test on record.",
+          "enum": ["fact", "live-read", "test"]
+        },
+        "evidenceRef": {
+          "description": "Where the evidence is. The prefix must fit the kind: fact uses facts:<dotted key>, live-read uses read:<readId>[#field] for exactly this read, test uses test:<record id> found in the tests index the read verb supplies.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        }
+      }
+    },
+    "ownerAsk": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["decision", "recommendation", "costOfDelay", "defaultIfSilent"],
+      "properties": {
+        "decision": { "description": "The yes or no question, in one line.", "type": "string", "minLength": 1, "maxLength": 4000 },
+        "recommendation": { "description": "What the executor recommends and why, in one line.", "type": "string", "minLength": 1, "maxLength": 4000 },
+        "costOfDelay": { "description": "What waiting costs, in one line.", "type": "string", "minLength": 1, "maxLength": 4000 },
+        "defaultIfSilent": { "description": "Fixed text. Silence never approves anything.", "const": "nothing happens" }
+      }
+    }
+  },
+  "examples": [
+    {
+      "schemaVersion": 2,
+      "readId": "read-c17-0042",
+      "lang": "en",
+      "class": "info",
+      "goal": "Answer both setup questions and move the account to a first top-up",
+      "addressed": [
+        { "msgId": "m-9", "status": "answer", "quote": "yes the country you asked for is in stock right now" },
+        { "msgId": "m-10", "status": "answer", "quote": "you can switch protocol in the dashboard at any time" }
+      ],
+      "promises": [
+        { "msgId": "m-4", "status": "kept", "note": "The setup guide promised earlier was sent in m-6" }
+      ],
+      "corrections": [],
+      "partnerVetted": "n/a",
+      "nextStep": "Check the account for a first deposit tomorrow and record the outcome",
+      "paidStep": { "type": "topup", "reason": "Account exists and has no deposit", "offerRef": "first-topup" },
+      "claims": [
+        {
+          "text": "yes the country you asked for is in stock right now",
+          "kind": "live-read",
+          "evidenceRef": "read:read-c17-0042#stock"
+        }
+      ],
+      "ownerAsk": null,
+      "lines": [
+        "yes the country you asked for is in stock right now",
+        "you can switch protocol in the dashboard at any time",
+        "add a small balance and run your own test today"
+      ]
+    },
+    {
+      "schemaVersion": 2,
+      "readId": "read-c22-0007",
+      "class": "money",
+      "goal": "Get an owner decision on the allowance the person asked for",
+      "volume": { "value": 200, "unit": "GB" },
+      "addressed": [
+        { "msgId": 4411, "status": "deferred:owner" }
+      ],
+      "promises": [],
+      "corrections": [],
+      "partnerVetted": "n/a",
+      "nextStep": "Wait for the owner decision, then plan again from a fresh read",
+      "paidStep": { "type": "none", "reason": "owner-deferred" },
+      "claims": [],
+      "ownerAsk": {
+        "decision": "Allow a one-time test allowance for this account: yes or no",
+        "recommendation": "Yes, once, because the account has a verified deposit history",
+        "costOfDelay": "The person waits and the thread goes stale",
+        "defaultIfSilent": "nothing happens"
+      },
+      "lines": []
+    }
+  ]
+}

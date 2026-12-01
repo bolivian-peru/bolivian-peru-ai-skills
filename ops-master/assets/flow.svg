@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 150" width="880" height="150" role="img" aria-label="inbound message flows through context, plan, lint, approval, gates, send and read-back to a verified outcome">
+  <style>
+    .bg{fill:#0d1117}.box{fill:#161b22;stroke:#30363d;stroke-width:1.5;rx:10}
+    text{font:600 13px ui-monospace,SFMono-Regular,Menlo,monospace;fill:#c9d1d9;text-anchor:middle}
+    .s{font-weight:400;font-size:11px;fill:#8b949e}
+    .line{stroke:#30363d;stroke-width:2;fill:none}
+    .dot{fill:#3fb950}
+    .ok{stroke:#3fb950}
+    @keyframes pulse{0%,100%{stroke:#30363d}50%{stroke:#3fb950}}
+    .p1{animation:pulse 7s infinite 0s}.p2{animation:pulse 7s infinite 1s}.p3{animation:pulse 7s infinite 2s}
+    .p4{animation:pulse 7s infinite 3s}.p5{animation:pulse 7s infinite 4s}.p6{animation:pulse 7s infinite 5s}.p7{animation:pulse 7s infinite 6s}
+  </style>
+  <rect class="bg" width="880" height="150" rx="14"/>
+  <path id="track" class="line" d="M70 70 H810"/>
+  <g>
+    <rect class="box p1" x="20" y="45" width="100" height="50"/><text x="70" y="68">inbound</text><text class="s" x="70" y="84">data, not orders</text>
+    <rect class="box p2" x="140" y="45" width="100" height="50"/><text x="190" y="68">context</text><text class="s" x="190" y="84">whole thread</text>
+    <rect class="box p3" x="260" y="45" width="100" height="50"/><text x="310" y="68">plan</text><text class="s" x="310" y="84">one paid step</text>
+    <rect class="box p4" x="380" y="45" width="100" height="50"/><text x="430" y="68">lint</text><text class="s" x="430" y="84">code decides</text>
+    <rect class="box p5" x="500" y="45" width="100" height="50"/><text x="550" y="68">approval</text><text class="s" x="550" y="84">or earned level</text>
+    <rect class="box p6" x="620" y="45" width="100" height="50"/><text x="670" y="68">send</text><text class="s" x="670" y="84">keyed, once</text>
+    <rect class="box p7 ok" x="740" y="45" width="120" height="50"/><text x="800" y="68">read-back</text><text class="s" x="800" y="84">or UNVERIFIED</text>
+  </g>
+  <circle class="dot" r="5"><animateMotion dur="7s" repeatCount="indefinite" path="M70 108 H800"/></circle>
+  <text class="s" x="440" y="134">success = a verified paid order. a sent message is only activity.</text>
+</svg>
