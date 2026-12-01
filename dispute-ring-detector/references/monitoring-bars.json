@@ -1,0 +1,59 @@
+{
+  "_note": "Bars the report compares monthly ratios against. Each carries its source and the date it was read. Programmes change: re-read every source before relying on a bar, and treat the processor's own monitoring report as the record. See monitoring-thresholds.md.",
+  "bars": [
+    {
+      "id": "Visa VAMP excessive merchant (AP, Canada, EU, US) as scheduled for 1 April 2026",
+      "network": "visa",
+      "metric": "vamp_ratio",
+      "ratio": 0.015,
+      "min_count": 1500,
+      "source": "Visa VAMP fact sheet 2025 v2 footnote (150 bps scheduled for 1 April 2026; 220 bps before) https://corporate.visa.com/content/dam/VCOM/corporate/visa-perspectives/security-and-trust/documents/visa-acquirer-monitoring-program-fact-sheet-2025.pdf and Stripe's guide showing 1.5% https://docs.stripe.com/disputes/monitoring-programs",
+      "read": "2026-12-01"
+    },
+    {
+      "id": "Visa VAMP excessive merchant (CEMEA; also needs USD 75,000)",
+      "network": "visa",
+      "metric": "vamp_ratio",
+      "ratio": 0.022,
+      "min_count": 150,
+      "source": "Visa VAMP fact sheet 2025 v2 https://corporate.visa.com/content/dam/VCOM/corporate/visa-perspectives/security-and-trust/documents/visa-acquirer-monitoring-program-fact-sheet-2025.pdf",
+      "read": "2026-12-01"
+    },
+    {
+      "id": "VAMP non-compliant tier as listed by Stripe (not in Visa's fact sheet)",
+      "network": "visa",
+      "metric": "vamp_ratio",
+      "ratio": 0.005,
+      "min_count": 5,
+      "source": "Stripe, card network monitoring programs https://docs.stripe.com/disputes/monitoring-programs",
+      "read": "2026-12-01"
+    },
+    {
+      "id": "Dispute activity Stripe calls excessive by industry standard",
+      "network": "all",
+      "metric": "dispute_activity",
+      "ratio": 0.0075,
+      "min_count": 0,
+      "source": "Stripe, measuring disputes https://docs.stripe.com/disputes/measuring",
+      "read": "2026-12-01"
+    },
+    {
+      "id": "Mastercard Excessive Chargeback Merchant as stated by Stripe (count 100-299 and 1.5-2.99%)",
+      "network": "mastercard",
+      "metric": "mc_chargeback_ratio",
+      "ratio": 0.015,
+      "min_count": 100,
+      "source": "Stripe https://docs.stripe.com/disputes/monitoring-programs, corroborated by Braintree https://developer.paypal.com/braintree/articles/risk-and-security/card-brand-monitoring-programs/mastercard-programs/excessive-chargeback-program",
+      "read": "2026-12-01"
+    },
+    {
+      "id": "Mastercard High Excessive Chargeback Merchant as stated by Stripe (300+ and 3%)",
+      "network": "mastercard",
+      "metric": "mc_chargeback_ratio",
+      "ratio": 0.03,
+      "min_count": 300,
+      "source": "Stripe https://docs.stripe.com/disputes/monitoring-programs, corroborated by Braintree (same page as above)",
+      "read": "2026-12-01"
+    }
+  ]
+}
