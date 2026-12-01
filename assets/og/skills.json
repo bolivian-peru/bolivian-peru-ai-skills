@@ -97,5 +97,6 @@
    "A board of record with decisions, tasks, receipts and a daily owner brief.",
    "An autonomy ladder: agents earn the right to send, one message class at a time, and money stays with the owner."
   ]
- }
+ },
+  {"slug": "dispute-ring-detector", "kicker": "SKILL · FRAUD &amp; DISPUTES", "title": "Dispute<br/><span class=\"c\">Ring Detector</span>", "sub": "Find the accounts and card rings behind <b>fraud disputes</b> in your own payment data: leakage-safe features, <b>measured lift</b>, ring graphs and a human-approved action ladder.", "chips": ["<b>Wilson intervals</b>", "ring graph", "VAMP-aware"], "h1": "Dispute Ring Detector: find the accounts and card rings behind fraud disputes", "keywords": ["chargeback detection", "dispute fraud", "early fraud warnings", "card testing", "fraud rings", "Stripe disputes", "Wilson interval", "VAMP"], "points": ["Leakage-safe features built only from events before the first dispute or warning.", "Measured lift with Wilson intervals for every signal, and an honest list of signals that did not separate.", "A transparent additive score fitted on a time split, replayed charge by charge in money.", "Ring discovery from shared cards, devices and rarely shared addresses.", "A human-approved action ladder: watch, step up, hold, refund before the dispute, contest with evidence."]}
 ]

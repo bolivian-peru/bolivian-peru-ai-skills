@@ -1,0 +1,13 @@
+{
+  "_note": "Cost model used for the synthetic sample. Replace every value with your own before a real run: the dispute fee from your processor's fee table, the share of revenue already paid out as delivered cost, and step-up and hold abandon rates measured on your own traffic. Keys starting with _ are comments.",
+  "_dispute_fee": "Stripe US dispute fee is USD 15 to receive plus USD 15 to counter (counter fee returned on a win), per https://support.stripe.com/questions/june-2025-pricing-updates-for-disputes read 2026-12-01. Other currencies and processors differ.",
+  "currency": "USD",
+  "dispute_fee": 15,
+  "cogs_ratio": 0.5,
+  "stepup_abandon_rate": 0.1,
+  "hold_abandon_rate": 0.5,
+  "hold_min_precision": 0.5,
+  "ratio_cost_per_report": 0,
+  "trust_days": 30,
+  "dispute_window_days": 120
+}

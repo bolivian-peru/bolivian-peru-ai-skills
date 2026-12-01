@@ -7,7 +7,7 @@
 **Free, production-grade AI skills & explainers — battle-tested on real software, not toy demos.**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![Skills](https://img.shields.io/badge/skills-6-blue.svg)](#skills)
+[![Skills](https://img.shields.io/badge/skills-7-blue.svg)](#skills)
 [![Format](https://img.shields.io/badge/format-Anthropic%20Skill-8A63D2.svg)](https://github.com/anthropics/skills)
 
 </div>
@@ -40,6 +40,7 @@ Every skill here follows two non-negotiable principles:
 | [**agent-ops-board**](agent-ops-board/) | Autonomous company engine: authority, control plane, verified outcomes, board as record. Runs a company or multi-sided ecosystem (customers, suppliers, partners, resellers) with **one top authority (owner or approver groups), one coordinator agent and bounded executors**: a decision-rights matrix and earned-autonomy ladder, kill switch, per-loop pauses and outcome circuit breakers, an idempotent side-effect state machine that never blindly retries, reviewed bulk batches, verification at the source, owner briefs, and a paced board helper (`export` / `health` / `post` with write-then-read-back). |
 | [**brotli-decoder-cve-fix**](brotli-decoder-cve-fix/) | Takes a server from "a 9.2 critical Brotli bug hit Node.js" (**CVE-2026-111497**, a.k.a. Node2Shell / HTTP2Shell) to a **verified answer and a closed exposure**: checks the advisory against primary sources, inventories every runtime that bundles Brotli (Node.js, Bun, Python, curl, proxies), proves with a safe probe whether attacker-controlled Brotli reaches a decoder (Express 5 / body-parser inflates `br` request bodies before auth), blocks it at the nginx edge in minutes, then patches runtimes with zero-downtime restarts and verifies the **running** processes. Includes a read-only `check.sh` and drop-in nginx guard files. |
 | [**ops-master**](ops-master/) | One operating manual for running **sales, CRM, support replies, a partner program, niche B2B outreach and the operations board** with AI agents: one guarded send path (plan, lint, approval, dispatch gates, read-back), one earned-autonomy ladder, owner-gated money, a board of record, and outcomes measured in verified paid orders. Covers email, tickets and Telegram; X and Discord are proposed channels that start on hold. Brand facts live in a fill-in binding. Merges the harness of a reply autopilot with **agent-ops-board** and **niche-pitch-engine**. |
+| [**dispute-ring-detector**](dispute-ring-detector/) | Finds the **accounts and card rings behind fraud disputes and early fraud warnings** in a card merchant's own payment export, like a careful analyst: leakage-safe features, **measured lift with Wilson intervals**, a transparent additive score fitted on a time split, every candidate rule **replayed charge by charge in money** on a held-out period, ring graphs, and a **human-approved action ladder** (watch, 3-D Secure step-up, hold, refund as fraud before the dispute, contest). Reports monthly ratios against card-network monitoring bars from primary sources. Includes standard-library Python scripts, tests and a synthetic sample report. |
 
 _More coming. Watch / star the repo._
 
