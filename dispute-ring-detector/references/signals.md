@@ -1,7 +1,7 @@
 Owns: every feature and signal: its exact definition, its family, candidate thresholds, what it catches, its known false positives, and whether it may earn points.
 Load when: reading the signal table of a report, adding or changing a feature, or explaining why an account was flagged.
 Does not own: how lift, points and thresholds are computed (see [method.md](method.md), sections "Statistics" and "Score"); what to do with a flagged account (see [decision-ladder.md](decision-ladder.md)).
-Status: PROVEN on one merchant: decline pressure, processor risk score band, linkage through rarely shared IPs, top-up count, instrument churn, and the negative results listed in section 13 (see [field-notes.md](field-notes.md)). DOCUMENTED: the exact definitions below, which are what `scripts/drd_common.py` computes and the tests check. PROPOSED: device linkage (the field notes report no device result). The checks family was measured there and did not separate (about 1.4x, interval spans 1).
+Status: USED ONCE on one merchant: decline pressure, processor risk score band, linkage through rarely shared IPs, top-up count, instrument churn, and the negative results listed in section 13 (see [field-notes.md](field-notes.md)). DOCUMENTED: the exact definitions below, which are what `scripts/drd_common.py` computes and the tests check. PROPOSED: device linkage (the field notes report no device result). The checks family was measured there and did not separate (about 1.4x, interval spans 1).
 
 ## 1. Rules for every feature
 
@@ -113,4 +113,4 @@ From the field notes, each with an interval spanning 1 or worse than random: bil
 ## Open points
 
 - The field notes report no device-linkage result; device linkage is PROPOSED.
-- Email-domain age, IP reputation and BIN-level features are not implemented.
+- Email-domain age, IP reputation and BIN-level features are not implemented. Recommended additions: an ASN / datacenter-or-hosting-IP flag (from an IP-to-ASN lookup) and BIN features (issuer, issuing country, card product from the first six to eight digits). Enrich first, then hash or bucket the result before it enters the export, so no raw IP or card number is stored; both would be scorable behavioural-context signals only after the usual train/test check.

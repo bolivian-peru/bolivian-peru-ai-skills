@@ -96,6 +96,24 @@ class ThresholdTest(unittest.TestCase):
         self.assertAlmostEqual(res["fraud_gated_share"], 2.0 / 3.0)
         self.assertEqual(res["good_touched_n"], 0)
 
+    def test_heldout_contradiction_vetoes_a_signal(self):
+        rows = []
+        for i in range(300):  # selection = first 200 by time, validation = last 100
+            fraud = i % 10 == 0
+            early = i < 200
+            fired = fraud if early else (not fraud and i % 2 == 1)  # late: fires on 45 good, 0 fraud
+            rows.append({"is_fraud": int(fraud), "first_success_at": C.fmt_time(i * 3600.0),
+                         "risk_blocks": str(int(fired)), "risk_blocks_many": "0", "distinct_cards": "1",
+                         "country_mismatch": "0", "max_risk_score_success": ""})
+        w = C.fit_weights(rows, SIGNALS, strength=5.0)
+        self.assertNotIn("risk_blocks>=1", {s["key"] for s in w["signals"]})
+        self.assertIn("risk_blocks>=1", w["selection"]["contradicted"])
+
+    def test_selection_reports_expected_false_winners(self):
+        w = C.fit_weights(population(), SIGNALS, strength=5.0)
+        self.assertEqual(w["selection"]["candidates_tested"], 3)
+        self.assertAlmostEqual(w["selection"]["expected_false_winners"], 3 * C.SELECTION_ALPHA)
+
 
 if __name__ == "__main__":
     unittest.main()

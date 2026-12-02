@@ -8,7 +8,7 @@ Python 3.9 or newer, standard library only. Every script reads CSV or JSON, neve
 |---|---|---|---|
 | `drd_common.py` | Shared code: loader and data contract, labels, maturity, leakage guard, features, signals, score, money replay, refund value, Wilson intervals, keyed hashing. | Tested on fixtures. | Imported only. |
 | `hash_ids.py` | Replaces identifier columns with HMAC-SHA256 hashes; the key comes from the environment. | Tested. | Whoever holds the raw export, before anyone else sees it. |
-| `build_features.py` | Labels, maturity lag, time split, and account, charge and live features. | Method PROVEN on one merchant; script tested on fixtures. | Any analyst, on hashed data. |
+| `build_features.py` | Labels, maturity lag, time split, and account, charge and live features. | Method USED ONCE on one merchant; script tested on fixtures. | Any analyst, on hashed data. |
 | `score.py` | Fits the additive score on train and picks thresholds by money; scores accounts and charges. `--weights` applies frozen weights. | As above. | Any analyst. |
 | `rings.py` | Account graph over shared cards, devices and rarely shared IPs; components and classes. | As above. | Any analyst. |
 | `evaluate.py` | Out-of-sample signal, score and rule evaluation, the accounts to act on, contest leads, review list, rings, checkout, monitoring; writes `report.md` and `evaluation.json`. | As above. | Any analyst. Its output proposes; it never acts. |

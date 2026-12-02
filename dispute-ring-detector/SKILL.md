@@ -27,12 +27,21 @@ It was built and run on one prepaid-balance subscription merchant's private paym
 results stay private, so there is no public link; the anonymised outcome is in
 [references/field-notes.md](references/field-notes.md). The files in `examples/` are synthetic test fixtures.
 
-Status: the core method (fraud label, leakage guard, time split, Wilson lift tables, log2-lift additive
-score, charge-by-charge replay, multi-link rings) is PROVEN on that one dataset. The packaged scripts
-generalise it and are tested on synthetic fixtures (DOCUMENTED). The extra exclusion states, the measured
-maturity lag, the money-chosen thresholds, the hold precision floor, the first-crossing trust rule, the ring
-classes and the contest pre-check are PROPOSED. One dataset proves nothing about yours: treat every weight and threshold
-as a hypothesis until a retro run and a shadow run on your data agree.
+Status: The method was used once on one merchant's data; the packaged scripts were written afterwards and
+are tested on synthetic data only. Nothing here is proven. USED ONCE below means a step was part of that one
+analysis (fraud label, leakage guard, time split, Wilson lift tables, log2-lift additive score,
+charge-by-charge replay, multi-link rings); the code that now implements it is newer than that run. The extra
+exclusion states, the measured maturity lag, the money-chosen thresholds, the hold precision floor, the
+first-crossing trust rule, the ring classes and the contest pre-check are PROPOSED. One dataset says nothing
+reliable about yours: treat every weight and threshold as a hypothesis.
+
+## Before trusting the output
+
+1. Backtest: run the whole pipeline with `--as-of` set one to two months ago, then compare its lists,
+   signals and replayed money with what actually happened since (who got a warning or dispute, which
+   flagged accounts stayed good). If the backtest would not have helped, stop there.
+2. Shadow: run every proposed rule in log-only mode for a few weeks. Log what it would have done, act on
+   nothing, and compare the log with real outcomes before any rule blocks, holds or refunds.
 
 ## Rules for the agent, throughout
 
@@ -219,7 +228,7 @@ by hand.
 | Fact | Value | Primary source |
 |---|---|---|
 | Visa VAMP ratio | (fraud reports + disputes) / settled card-not-present transactions, by count; pre-dispute resolutions and CE 3.0-qualified fraud reports excluded | Visa VAMP fact sheet 2025 v2: https://corporate.visa.com/content/dam/VCOM/corporate/visa-perspectives/security-and-trust/documents/visa-acquirer-monitoring-program-fact-sheet-2025.pdf |
-| Visa excessive merchant (AP, Canada, EU, US) | 220 bps and 1,500 a month, scheduled to fall to 150 bps on 1 April 2026; applies when the acquirer itself is not above standard | same fact sheet; Stripe shows 1.5%: https://docs.stripe.com/disputes/monitoring-programs |
+| Visa excessive merchant (AP, Canada, EU, US) | 220 bps and 1,500 a month in the 2025 fact sheet, which footnoted a cut to 150 bps on 1 April 2026; that date has passed and a 2026 confirmation was not found, while Stripe shows 1.5%; applies when the acquirer itself is not above standard | same fact sheet; Stripe shows 1.5%: https://docs.stripe.com/disputes/monitoring-programs |
 | Stripe's lower VAMP tier | "Non-compliant" at count 5 and 0.5% (Stripe only; not in Visa's sheet) | https://docs.stripe.com/disputes/monitoring-programs |
 | Mastercard chargeback programme | 100-299 chargebacks and 1.5-2.99%, or 300+ and 3%; ratio over the previous month's sales (as stated by Stripe, corroborated by Braintree) | Stripe page above; https://developer.paypal.com/braintree/articles/risk-and-security/card-brand-monitoring-programs/mastercard-programs/excessive-chargeback-program |
 | Programmes and refunds | programmes ignore refunds and dispute outcomes | https://docs.stripe.com/disputes/monitoring-programs |

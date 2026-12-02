@@ -76,6 +76,45 @@ class LeakageGuardTest(unittest.TestCase):
             self.assertIsNotNone(features(d, "G", "2025-01-03T00:00:00Z")["minutes_signup_to_first_attempt"])
             self.assertIsNone(features(d, "G", "2025-03-01T00:00:00Z")["minutes_signup_to_first_attempt"])
 
+    def test_guard_catches_an_injected_leaking_feature(self):
+        def peeks_ahead(ds, account, t, window_s):  # deliberately reads every attempt, including future ones
+            stamps = [x["t"] for x in ds.by_account.get(account, [])]
+            return {"future_attempts": len(stamps)}, stamps
+
+        with tempfile.TemporaryDirectory() as d:
+            scenario(d, extra_after_label=True)
+            C.EXTRA_FEATURES.append(peeks_ahead)
+            try:
+                with self.assertRaises(C.LeakageError):
+                    features(d, "A", "2025-01-08T01:00:00Z")
+            finally:
+                C.EXTRA_FEATURES.remove(peeks_ahead)
+
+    def test_honest_extra_feature_passes_the_guard(self):
+        def past_only(ds, account, t, window_s):
+            stamps = [x["t"] for x in ds.by_account.get(account, []) if x["t"] < t]
+            return {"past_attempts": len(stamps)}, stamps
+
+        with tempfile.TemporaryDirectory() as d:
+            scenario(d, extra_after_label=True)
+            C.EXTRA_FEATURES.append(past_only)
+            try:
+                self.assertEqual(features(d, "A", "2025-01-08T01:00:00Z")["past_attempts"], 1)
+            finally:
+                C.EXTRA_FEATURES.remove(past_only)
+
+    def test_guard_catches_an_off_by_one_slice(self):
+        import bisect
+        with tempfile.TemporaryDirectory() as d:
+            scenario(d)
+            original = C.bisect_left
+            C.bisect_left = bisect.bisect_right  # includes the charge at exactly t
+            try:
+                with self.assertRaises(C.LeakageError):
+                    features(d, "A", "2025-01-01T01:00:00Z")
+            finally:
+                C.bisect_left = original
+
 
 if __name__ == "__main__":
     unittest.main()

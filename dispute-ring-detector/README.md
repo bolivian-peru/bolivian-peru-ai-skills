@@ -61,12 +61,15 @@ copy of `examples/cost.json` with your own numbers, run the same four commands o
 `SKILL.md` steps 5 to 8. With Claude Code, drop the folder into `.claude/skills/` and ask "find who is
 behind our fraud disputes".
 
-## Proven and proposed
+## Status: used once, not proven
 
-- PROVEN on one merchant's data: the fraud label, leakage guard, time split, lift tables with Wilson
-  intervals, the log2-lift additive score, charge-by-charge replay and multi-link ring components. Shown by
-  replay on that data, not yet by live use: refunding a confirmed account's open charges at its first early
-  fraud warning prevents most of its disputes.
+- The method was used once on one merchant's data; the packaged scripts were written afterwards and are
+  tested on synthetic data only. USED ONCE in that analysis: the fraud label, leakage guard, time split, lift
+  tables with Wilson intervals, the log2-lift additive score, charge-by-charge replay and multi-link ring
+  components. Suggested by replay on that data, not by live use: refunding a confirmed account's open charges
+  at its first early fraud warning prevents most of its disputes.
+- Before trusting the output, backtest as of one to two months ago and compare with what happened since,
+  then run any rule in log-only (shadow) mode first. See `SKILL.md`.
 - DOCUMENTED: the packaged scripts (a generalisation of that analysis, tested on synthetic fixtures) and
   the Stripe field mapping.
 - PROPOSED: the extra exclusion states, the measured maturity lag, money-chosen thresholds, the hold
