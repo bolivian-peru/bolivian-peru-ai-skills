@@ -679,6 +679,16 @@ def build_report(data_dir, work, cost, bars):
         L += table(("signal", "family", "points", "train lift (95% CI)", "train recall"),
                    [(w["key"], w["family"], C.fnum(w["points"]), lift_text(w["train"]), C.pct(w["train"]["recall"]))
                     for w in weights["signals"]])
+        sel = weights.get("selection")
+        if sel:
+            L += ["", "Selected %d signal(s) from %d candidates; expect about %s false winner(s) by chance alone "
+                  "(%d x %s). Selection used the earliest %d training accounts (%d labelled); the latest %d (%d "
+                  "labelled) were held out and could veto a signal (vetoed: %s). Correlated signals add up, so the "
+                  "score ranks accounts; it is not a probability." % (
+                      len(weights["signals"]), sel["candidates_tested"], C.fnum(sel["expected_false_winners"], 1),
+                      sel["candidates_tested"], C.fnum(sel["alpha"], 3), sel["selection_accounts"],
+                      sel["selection_positives"], sel["validation_accounts"], sel["validation_positives"],
+                      ", ".join(sel["contradicted"]) or "none")]
         th = weights["thresholds"]
         L += ["", "Thresholds: watch %s, step-up %s, hold %s. %s." % (
             C.fnum(th["watch"]) or "none", C.fnum(th["step_up"]) or "none", C.fnum(th["hold"]) or "none",

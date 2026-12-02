@@ -35,7 +35,7 @@ def build(data_dir, out_dir, window_days=7.0, as_of=None, maturity=None, split_a
     ds = C.Dataset(data_dir, as_of=as_of)
     info = C.account_labels(ds, fraud_reasons, label_mode)
     if maturity is None:
-        maturity, maturity_basis = C.maturity_days(info)
+        maturity, maturity_basis = C.maturity_days(info, ds.data_end, train_frac)
     else:
         maturity_basis = "set by --maturity-days"
     mature_cut = ds.data_end - maturity * C.DAY

@@ -1,7 +1,7 @@
 Owns: the action ladder (watch, step-up, hold, refund as fraud and lock, contest), who approves each step, the evidence each step needs, the processor and network facts that constrain them, and the never list.
 Load when: SKILL.md step 6, or before proposing any action on an account, a rule or a dispute.
 Does not own: how accounts are scored (see [method.md](method.md)); monitoring thresholds (see [monitoring-thresholds.md](monitoring-thresholds.md)).
-Status: PROVEN on one merchant (by replay, not yet by live use): refunding a confirmed account's open charges at its first warning as the lever (about 85-90% of fraud disputes on confirmed accounts were filed after that point), the step-up band below the block line, the recent-high-risk-decline hold. DOCUMENTED: the ladder and approvals. PROPOSED: the contest pre-check and the capture-later hold.
+Status: USED ONCE on one merchant (by replay, not yet by live use): refunding a confirmed account's open charges at its first warning as the lever (about 85-90% of fraud disputes on confirmed accounts were filed after that point), the step-up band below the block line, the recent-high-risk-decline hold. DOCUMENTED: the ladder and approvals. PROPOSED: the contest pre-check and the capture-later hold.
 
 ## 1. The ladder
 

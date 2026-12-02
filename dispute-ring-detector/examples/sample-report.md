@@ -2,60 +2,60 @@
 
 > Built from generated fixtures. Every number below describes the generator, not any merchant.
 
-> **HYPOTHESES ONLY.** 10 positive accounts in train and 8 in test (under 30 in at least one). Read every rate with its interval; do not deploy a rule on this evidence without a shadow run.
+> **HYPOTHESES ONLY.** 7 positive accounts in train and 5 in test (under 30 in at least one). Read every rate with its interval; do not deploy a rule on this evidence without a shadow run.
 
-Data end 2025-11-01T23:50:01Z, window 7 days, label maturity 56 days (90th percentile of first-success-to-label lag over 19 labelled accounts, clamped to 14-120 days), train/test split at 2025-06-21T01:35:00Z on first successful charge.
+Data end 2025-11-01T23:50:01Z, window 7 days, label maturity 111 days (90th percentile of first-success-to-label lag over 12 labelled training accounts whose first charge is at least 120 days before data end, clamped to 60-120 days), train/test split at 2025-05-10T02:01:54Z on first successful charge.
 
 ## 1. Summary
 
-- Accounts 1056; with a successful charge 988. Labelled fraud 19. Good (mature, unlabelled) 827. Excluded: immature 130, no_success 68, service_dispute_only 12.
-- Base rate: train 2% (10/562, 1%-3%), test 3% (8/283, 1%-5%).
+- Accounts 1056; with a successful charge 988. Labelled fraud 19. Good (mature, unlabelled) 624. Excluded: immature 333, no_success 68, service_dispute_only 12.
+- Base rate: train 2% (7/424, 1%-3%), test 2% (5/212, 1%-5%).
 - Fraud charges 118. Gross fraud loss (reversed or refunded + dispute fees) USD 12,968; cash loss (delivered cost + fees) USD 8,751. The three largest fraud accounts: 36% of gross loss.
-- Best rule chosen on train: score >= step-up threshold 2.5. On test it gates 95% of fraud loss and touches 9% of good revenue (net USD 3,535, an upper bound until a shadow run).
-- Accounts with a proposed step: 84 (every step needs a human yes). Labelled rings: 1; largest holds 42 accounts, 11 of them labelled.
-- Refund probability p after an account's first label: 51% (50/98, 41%-61%).
+- Best rule chosen on train: score >= step-up threshold 4.5. On test it gates 87% of fraud loss and touches 5% of good revenue (net USD 2,354, an upper bound until a shadow run).
+- Accounts with a proposed step: 61 (every step needs a human yes). Labelled rings: 1; largest holds 42 accounts, 11 of them labelled.
+- Refund probability p after an account's first label: 47% (35/74, 36%-59%).
 
 ## 2. Signals (first 7 days of each account, before its label)
 
 | signal | family | earns points | train flagged (hits) | train lift (95% CI) | train recall | test lift (95% CI) | test recall |
 |---|---|---|---|---|---|---|---|
-| failures>=5 | decline_pressure | yes | 7 (7) | 56.2x (36.3-56.2) | 70% | 31.0x (18.7-34.6) | 88% |
-| risk_blocks>=3 | decline_pressure | no | 6 (6) | 56.2x (34.3-56.2) | 60% | 31.0x (18.7-34.6) | 88% |
-| risk_blocks>=5 | decline_pressure | no | 4 (4) | 56.2x (28.7-56.2) | 40% | 30.3x (17.2-34.5) | 75% |
-| failures>=10 | decline_pressure | no | 3 (3) | 56.2x (24.6-56.2) | 30% | 28.3x (13.3-34.1) | 50% |
-| max_attempts_1h>=10 | velocity | no | 3 (3) | 56.2x (24.6-56.2) | 30% | 29.5x (15.4-34.3) | 62% |
-| ip_linked_labelled>=1 | linkage | yes | 2 (2) | 56.2x (19.2-56.2) | 20% | n/a | 0% |
-| max_attempts_1h>=5 | velocity | no | 11 (5) | 25.5x (12.0-40.5) | 50% | 19.0x (10.3-27.2) | 88% |
-| elevated_success>=1 | processor_risk | no | 1 (1) | 56.2x (11.6-56.2) | 10% | 17.7x (5.3-30.1) | 25% |
-| distinct_cards>=5 | instrument_churn | no | 9 (4) | 25.0x (10.6-41.2) | 40% | 17.7x (6.6-28.7) | 38% |
-| max_risk_score_success>=54 | processor_risk | no | 13 (5) | 21.6x (10.0-36.2) | 50% | 17.7x (9.5-25.9) | 88% |
-| cvc_or_zip_fail>=1 | checks | yes | 11 (4) | 20.4x (8.5-36.3) | 40% | 13.6x (6.3-22.8) | 62% |
-| failures>=3 | decline_pressure | no | 26 (7) | 15.1x (7.7-25.9) | 70% | 11.8x (6.1-19.3) | 88% |
-| topups>=5 | balance | no | 5 (2) | 22.5x (6.6-43.2) | 20% | 0.0x (0.0-23.3) | 0% |
-| fail_gt_success>=1 | decline_pressure | no | 32 (7) | 12.3x (6.2-21.8) | 70% | 11.3x (5.8-18.6) | 88% |
-| risk_blocks>=1 | decline_pressure | no | 37 (7) | 10.6x (5.3-19.2) | 70% | 9.5x (4.8-16.3) | 88% |
-| max_attempts_1h>=3 | velocity | yes | 39 (7) | 10.1x (5.0-18.4) | 70% | 9.2x (4.7-15.8) | 88% |
-| prepaid>=1 | instrument_churn | yes | 40 (7) | 9.8x (4.9-18.0) | 70% | 12.6x (5.8-21.7) | 62% |
-| distinct_cards>=3 | instrument_churn | no | 35 (6) | 9.6x (4.6-18.4) | 60% | 9.3x (4.2-17.3) | 62% |
-| max_risk_score_success>=42 | processor_risk | no | 38 (6) | 8.9x (4.2-17.1) | 60% | 10.9x (5.8-17.7) | 100% |
-| distinct_cards>=2 | instrument_churn | no | 39 (6) | 8.6x (4.1-16.7) | 60% | 8.4x (3.8-16.0) | 62% |
-| max_risk_score_success>=35 | processor_risk | yes | 68 (8) | 6.6x (3.4-12.1) | 80% | 7.3x (3.8-12.6) | 100% |
-| country_mismatch>=1 | identity | never (identity) | 116 (8) | 3.9x (2.0-7.3) | 80% | 4.2x (2.2-7.7) | 100% |
-| topups>=2 | balance | yes | 68 (5) | 4.1x (1.8-9.0) | 50% | 4.8x (2.1-9.9) | 62% |
-| topups>=3 | balance | no | 33 (3) | 5.1x (1.8-13.2) | 30% | 5.6x (2.0-13.3) | 38% |
-| max_risk_score_success>=24 | processor_risk | no | 157 (9) | 3.2x (1.7-5.9) | 90% | 3.4x (1.7-6.3) | 100% |
-| same_amount_max>=3 | amount_shape | yes | 53 (4) | 4.2x (1.7-10.0) | 40% | 2.3x (0.6-7.3) | 25% |
-| offsession_no3ds_successes>=1 | checkout_path | yes | 128 (7) | 3.1x (1.5-6.1) | 70% | 4.1x (2.0-7.7) | 88% |
-| minutes_signup_to_first_attempt<=10 | velocity | no | 184 (8) | 2.4x (1.2-4.7) | 80% | 2.9x (1.5-5.5) | 100% |
-| fast_spend_topups>=1 | balance | no | 174 (6) | 1.9x (0.9-4.1) | 60% | 1.9x (0.9-4.1) | 75% |
-| minutes_signup_to_first_attempt<=60 | velocity | no | 337 (8) | 1.3x (0.7-2.6) | 80% | 1.6x (0.8-3.1) | 100% |
-| webmail_email>=1 | identity | never (identity) | 358 (8) | 1.3x (0.6-2.4) | 80% | 0.8x (0.3-1.9) | 50% |
-| hidden_wallet_attempts>=1 | checkout_path | no | 44 (1) | 1.3x (0.2-6.6) | 10% | 3.1x (0.9-9.5) | 25% |
-| disposable_email>=1 | identity | never (identity) | 10 (0) | 0.0x (0.0-15.6) | 0% | 7.9x (2.2-19.4) | 25% |
-| offsession_no3ds_successes>=3 | checkout_path | no | 26 (0) | 0.0x (0.0-7.2) | 0% | 0.0x (0.0-7.6) | 0% |
-| prior_refunds>=1 | refunds | no | 12 (0) | 0.0x (0.0-13.6) | 0% | 0.0x (0.0-15.4) | 0% |
-| same_amount_max>=5 | amount_shape | no | 2 (0) | 0.0x (0.0-37.0) | 0% | 0.0x (0.0-28.1) | 0% |
-| shared_card>=1 | linkage | no | 16 (0) | 0.0x (0.0-10.9) | 0% | 6.4x (1.8-16.9) | 25% |
+| failures>=5 | decline_pressure | yes | 5 (5) | 60.6x (34.3-60.6) | 71% | 33.9x (15.9-40.9) | 80% |
+| risk_blocks>=3 | decline_pressure | no | 4 (4) | 60.6x (30.9-60.6) | 57% | 33.9x (15.9-40.9) | 80% |
+| failures>=10 | decline_pressure | no | 3 (3) | 60.6x (26.6-60.6) | 43% | 21.2x (4.0-38.4) | 20% |
+| max_attempts_1h>=10 | velocity | no | 3 (3) | 60.6x (26.6-60.6) | 43% | 28.3x (8.8-39.8) | 40% |
+| risk_blocks>=5 | decline_pressure | no | 3 (3) | 60.6x (26.6-60.6) | 43% | 31.8x (12.7-40.5) | 60% |
+| ip_linked_labelled>=1 | linkage | no | 2 (2) | 60.6x (20.7-60.6) | 29% | n/a | 0% |
+| max_attempts_1h>=5 | velocity | no | 8 (4) | 30.3x (13.0-47.5) | 57% | 21.2x (8.0-34.4) | 60% |
+| topups>=5 | balance | no | 3 (2) | 40.4x (12.6-56.8) | 29% | 0.0x (0.0-23.8) | 0% |
+| elevated_success>=1 | processor_risk | no | 1 (1) | 60.6x (12.5-60.6) | 14% | 0.0x (0.0-33.6) | 0% |
+| max_risk_score_success>=55 | processor_risk | no | 9 (4) | 26.9x (11.4-44.4) | 57% | 21.2x (8.0-34.4) | 60% |
+| cvc_or_zip_fail>=1 | checks | no | 7 (3) | 26.0x (9.6-45.4) | 43% | 8.5x (1.5-26.5) | 20% |
+| distinct_cards>=5 | instrument_churn | no | 7 (3) | 26.0x (9.6-45.4) | 43% | 28.3x (8.8-39.8) | 40% |
+| failures>=3 | decline_pressure | no | 19 (5) | 15.9x (7.2-29.6) | 71% | 12.1x (5.0-23.2) | 80% |
+| fail_gt_success>=1 | decline_pressure | no | 23 (5) | 13.2x (5.9-25.4) | 71% | 10.6x (4.3-21.0) | 80% |
+| max_risk_score_success>=42 | processor_risk | no | 27 (5) | 11.2x (5.0-22.2) | 71% | 6.7x (2.3-15.9) | 60% |
+| risk_blocks>=1 | decline_pressure | no | 28 (5) | 10.8x (4.8-21.6) | 71% | 10.0x (4.1-20.0) | 80% |
+| max_attempts_1h>=3 | velocity | yes | 29 (5) | 10.4x (4.6-20.9) | 71% | 8.9x (3.6-18.4) | 80% |
+| distinct_cards>=3 | instrument_churn | yes | 27 (4) | 9.0x (3.6-19.7) | 57% | 11.3x (4.6-22.0) | 80% |
+| prepaid>=1 | instrument_churn | no | 28 (4) | 8.7x (3.5-19.1) | 57% | 12.5x (5.6-22.5) | 100% |
+| max_risk_score_success>=35 | processor_risk | yes | 51 (6) | 7.1x (3.3-14.2) | 86% | 6.3x (2.5-13.8) | 80% |
+| distinct_cards>=2 | instrument_churn | no | 30 (4) | 8.1x (3.2-18.0) | 57% | 10.0x (4.1-20.0) | 80% |
+| same_amount_max>=3 | amount_shape | yes | 39 (4) | 6.2x (2.5-14.3) | 57% | 1.9x (0.3-9.2) | 20% |
+| topups>=2 | balance | yes | 54 (5) | 5.6x (2.4-12.1) | 71% | 3.5x (1.0-11.0) | 40% |
+| topups>=3 | balance | no | 27 (3) | 6.7x (2.3-17.0) | 43% | 7.1x (2.0-19.0) | 40% |
+| country_mismatch>=1 | identity | never (identity) | 91 (6) | 4.0x (1.9-8.3) | 86% | 3.9x (1.6-9.2) | 80% |
+| offsession_no3ds_successes>=1 | checkout_path | yes | 91 (6) | 4.0x (1.9-8.3) | 86% | 2.4x (0.8-6.5) | 60% |
+| max_risk_score_success>=24 | processor_risk | no | 120 (7) | 3.5x (1.7-7.0) | 100% | 2.9x (1.2-7.0) | 80% |
+| fast_spend_topups>=1 | balance | no | 133 (5) | 2.3x (1.0-5.1) | 71% | 1.8x (0.6-5.0) | 60% |
+| minutes_signup_to_first_attempt<=10 | velocity | no | 146 (5) | 2.1x (0.9-4.7) | 71% | 3.5x (1.5-7.5) | 100% |
+| webmail_email>=1 | identity | never (identity) | 274 (6) | 1.3x (0.6-2.8) | 86% | 0.7x (0.2-2.5) | 40% |
+| minutes_signup_to_first_attempt<=60 | velocity | no | 265 (5) | 1.1x (0.5-2.6) | 71% | 1.8x (0.8-4.0) | 100% |
+| hidden_wallet_attempts>=1 | checkout_path | no | 28 (1) | 2.2x (0.4-10.7) | 14% | 0.0x (0.0-6.3) | 0% |
+| shared_card>=1 | linkage | no | 11 (0) | 0.0x (0.0-15.7) | 0% | 0.0x (0.0-15.0) | 0% |
+| disposable_email>=1 | identity | never (identity) | 6 (0) | 0.0x (0.0-23.6) | 0% | 4.7x (0.8-18.4) | 20% |
+| offsession_no3ds_successes>=3 | checkout_path | no | 19 (0) | 0.0x (0.0-10.2) | 0% | 0.0x (0.0-12.7) | 0% |
+| prior_refunds>=1 | refunds | no | 10 (0) | 0.0x (0.0-16.8) | 0% | 0.0x (0.0-27.9) | 0% |
+| same_amount_max>=5 | amount_shape | no | 1 (0) | 0.0x (0.0-48.1) | 0% | 0.0x (0.0-27.9) | 0% |
 
 Lift = precision / base rate of the same split; the interval is the Wilson interval of the precision divided by the base rate. Identity signals are shown for context and never earn points.
 
@@ -63,107 +63,101 @@ Lift = precision / base rate of the same split; the interval is the Wilson inter
 
 | signal | family | points | train lift (95% CI) | train recall |
 |---|---|---|---|---|
-| same_amount_max>=3 | amount_shape | 2 | 4.2x (1.7-10.0) | 40% |
-| topups>=2 | balance | 2 | 4.1x (1.8-9.0) | 50% |
-| offsession_no3ds_successes>=1 | checkout_path | 1.5 | 3.1x (1.5-6.1) | 70% |
-| cvc_or_zip_fail>=1 | checks | 4 | 20.4x (8.5-36.3) | 40% |
-| failures>=5 | decline_pressure | 4 | 56.2x (36.3-56.2) | 70% |
-| prepaid>=1 | instrument_churn | 3 | 9.8x (4.9-18.0) | 70% |
-| ip_linked_labelled>=1 | linkage | 4 | 56.2x (19.2-56.2) | 20% |
-| max_risk_score_success>=35 | processor_risk | 2.5 | 6.6x (3.4-12.1) | 80% |
-| max_attempts_1h>=3 | velocity | 3 | 10.1x (5.0-18.4) | 70% |
+| same_amount_max>=3 | amount_shape | 2.5 | 6.2x (2.5-14.3) | 57% |
+| topups>=2 | balance | 2.5 | 5.6x (2.4-12.1) | 71% |
+| offsession_no3ds_successes>=1 | checkout_path | 2 | 4.0x (1.9-8.3) | 86% |
+| failures>=5 | decline_pressure | 4 | 60.6x (34.3-60.6) | 71% |
+| distinct_cards>=3 | instrument_churn | 3 | 9.0x (3.6-19.7) | 57% |
+| max_risk_score_success>=35 | processor_risk | 2.5 | 7.1x (3.3-14.2) | 86% |
+| max_attempts_1h>=3 | velocity | 3 | 10.4x (4.6-20.9) | 71% |
 
-Thresholds: watch 1.5, step-up 2.5, hold 9. step_up and hold maximise expected net saving on training charges under the cost file (abandon rates 0.1 and 0.5); hold also needs training-account precision of at least 50%; watch = any one scoring signal.
+Selected 7 signal(s) from 38 candidates; expect about 1 false winner(s) by chance alone (38 x 0.025). Selection used the earliest 283 training accounts (5 labelled); the latest 141 (2 labelled) were held out and could veto a signal (vetoed: none). Correlated signals add up, so the score ranks accounts; it is not a probability.
+
+Thresholds: watch 2, step-up 4.5, hold 12. step_up and hold maximise expected net saving on training charges under the cost file (abandon rates 0.1 and 0.5); hold also needs training-account precision of at least 50%; watch = any one scoring signal.
 
 Test accounts:
 
 | score >= | flagged | fraud | precision | recall |
 |---|---|---|---|---|
-| 1.5 (watch) | 104 | 8 | 8% (8/104, 4%-14%) | 100% (8/8, 68%-100%) |
-| 2 | 97 | 8 | 8% (8/97, 4%-15%) | 100% (8/8, 68%-100%) |
-| 2.5 (step_up) | 95 | 8 | 8% (8/95, 4%-16%) | 100% (8/8, 68%-100%) |
-| 3 | 78 | 7 | 9% (7/78, 4%-17%) | 88% (7/8, 53%-98%) |
-| 3.5 | 65 | 7 | 11% (7/65, 5%-21%) | 88% (7/8, 53%-98%) |
-| 4 | 46 | 7 | 15% (7/46, 8%-28%) | 88% (7/8, 53%-98%) |
-| 4.5 | 37 | 7 | 19% (7/37, 9%-34%) | 88% (7/8, 53%-98%) |
-| 5.5 | 36 | 7 | 19% (7/36, 10%-35%) | 88% (7/8, 53%-98%) |
-| 6 | 26 | 7 | 27% (7/26, 14%-46%) | 88% (7/8, 53%-98%) |
-| 8 | 17 | 7 | 41% (7/17, 22%-64%) | 88% (7/8, 53%-98%) |
-| 8.5 | 15 | 7 | 47% (7/15, 25%-70%) | 88% (7/8, 53%-98%) |
-| 9 (hold) | 11 | 7 | 64% (7/11, 35%-85%) | 88% (7/8, 53%-98%) |
-| 10 | 10 | 7 | 70% (7/10, 40%-89%) | 88% (7/8, 53%-98%) |
-| 11.5 | 9 | 7 | 78% (7/9, 45%-94%) | 88% (7/8, 53%-98%) |
-| 13.5 | 8 | 7 | 88% (7/8, 53%-98%) | 88% (7/8, 53%-98%) |
-| 15 | 7 | 7 | 100% (7/7, 65%-100%) | 88% (7/8, 53%-98%) |
-| 16 | 5 | 5 | 100% (5/5, 57%-100%) | 62% (5/8, 31%-86%) |
-| 18 | 4 | 4 | 100% (4/4, 51%-100%) | 50% (4/8, 22%-78%) |
-| 20 | 3 | 3 | 100% (3/3, 44%-100%) | 38% (3/8, 14%-69%) |
-| 22 | 1 | 1 | 100% (1/1, 21%-100%) | 12% (1/8, 2%-47%) |
+| 2 (watch) | 78 | 5 | 6% (5/78, 3%-14%) | 100% (5/5, 57%-100%) |
+| 2.5 | 66 | 5 | 8% (5/66, 3%-17%) | 100% (5/5, 57%-100%) |
+| 3 | 54 | 4 | 7% (4/54, 3%-18%) | 80% (4/5, 38%-96%) |
+| 4.5 (step_up) | 51 | 4 | 8% (4/51, 3%-19%) | 80% (4/5, 38%-96%) |
+| 6 | 29 | 4 | 14% (4/29, 5%-31%) | 80% (4/5, 38%-96%) |
+| 7 | 21 | 4 | 19% (4/21, 8%-40%) | 80% (4/5, 38%-96%) |
+| 8 | 9 | 4 | 44% (4/9, 19%-73%) | 80% (4/5, 38%-96%) |
+| 9.5 | 8 | 4 | 50% (4/8, 22%-78%) | 80% (4/5, 38%-96%) |
+| 10 | 6 | 4 | 67% (4/6, 30%-90%) | 80% (4/5, 38%-96%) |
+| 13 | 5 | 3 | 60% (3/5, 23%-88%) | 60% (3/5, 23%-88%) |
+| 14.5 | 4 | 3 | 75% (3/4, 30%-95%) | 60% (3/5, 23%-88%) |
+| 15.5 | 3 | 2 | 67% (2/3, 21%-94%) | 40% (2/5, 12%-77%) |
+| 17 | 2 | 2 | 100% (2/2, 34%-100%) | 40% (2/5, 12%-77%) |
+| 19.5 | 1 | 1 | 100% (1/1, 21%-100%) | 20% (1/5, 4%-62%) |
 
 ## 4. Rules replayed charge by charge (test cohort)
 
 | rule (features known before each charge) | action | test: fraud loss gated | test: good revenue touched | test: net saving | train: gated / touched / net |
 |---|---|---|---|---|---|
-| score >= step-up threshold 2.5 **(best on train)** | step-up | 95% | 9% | USD 3,535 | 98% / 7% / USD 3,952 |
-| score >= hold threshold 9 | hold | 21% | 0% | USD 918 | 29% / 0% / USD 1,199 |
-| processor risk score on this charge >= 22 (above 73% of good charges) | step-up | 100% | 27% | USD 3,252 | 99% / 28% / USD 2,678 |
-| processor risk score on this charge >= 31 (above 90% of good charges) | step-up | 99% | 11% | USD 3,591 | 99% / 10% / USD 3,863 |
-| processor risk score on this charge >= 39 (above 95% of good charges) | step-up | 98% | 7% | USD 3,668 | 79% / 5% / USD 3,436 |
-| processor risk score on this charge >= 52 (above 99% of good charges) | step-up | 55% | 2% | USD 2,159 | 49% / 1% / USD 2,213 |
-| processor high-risk decline on the account in the last 7 days | hold | 54% | 3% | USD 1,801 | 55% / 3% / USD 1,556 |
-| account not yet trusted (under 30 days of paid history, no non-card history) | step-up | 79% | 48% | USD 2,043 | 67% / 34% / USD 1,064 |
-| off-session charge on an account never 3-D Secure authenticated | step-up | 95% | 53% | USD 2,353 | 93% / 43% / USD 1,201 |
-| early fraud warning already received on the account | hold | 44% | 0% | USD 1,616 | 56% / 0% / USD 2,478 |
+| score >= step-up threshold 4.5 **(best on train)** | step-up | 87% | 5% | USD 2,354 | 96% / 3% / USD 1,946 |
+| score >= hold threshold 12 | hold | 15% | 0% | USD 418 | 36% / 0% / USD 703 |
+| processor risk score on this charge >= 22 (above 73% of good charges) | step-up | 100% | 29% | USD 2,342 | 97% / 27% / USD 783 |
+| processor risk score on this charge >= 30 (above 89% of good charges) | step-up | 100% | 13% | USD 2,748 | 97% / 11% / USD 1,570 |
+| processor risk score on this charge >= 38 (above 94% of good charges) | step-up | 85% | 7% | USD 2,500 | 89% / 5% / USD 1,714 |
+| processor risk score on this charge >= 52 (above 99% of good charges) | step-up | 50% | 1% | USD 1,443 | 40% / 1% / USD 979 |
+| processor high-risk decline on the account in the last 7 days | hold | 58% | 3% | USD 1,252 | 56% / 3% / USD 698 |
+| account not yet trusted (under 30 days of paid history, no non-card history) | step-up | 56% | 33% | USD 1,118 | 93% / 36% / USD 278 |
+| off-session charge on an account never 3-D Secure authenticated | step-up | 96% | 46% | USD 1,629 | 86% / 44% / USD -407 |
+| early fraud warning already received on the account | hold | 63% | 0% | USD 1,748 | 29% / 0% / USD 770 |
 
 Gated fraud loss assumes the friction stops the charge; good revenue touched is what would have met the same friction. Net saving = avoided delivered cost and fees minus touched good revenue x abandon rate x margin (cost file).
 
 ## 5. Early fraud warnings and refunds
 
-- Charges still undisputed and unrefunded when their account got its first label, later disputed as fraud: 51% (50/98, 41%-61%). This is p, the dispute probability used for refund decisions.
+- Charges still undisputed and unrefunded when their account got its first label, later disputed as fraud: 47% (35/74, 36%-59%). This is p, the dispute probability used for refund decisions.
 - Fraud disputes filed after the account's first early fraud warning: 98% (88/90, 92%-99%).
 - Fraud disputes with an early fraud warning on the same charge first: 87% (78/90, 78%-92%).
 - Median days: charge to early fraud warning 17.9; charge to fraud dispute 27.3; warning to dispute 9.
-- For one warned charge whose fraud is not confirmed, refunding pays on fees alone below p x (fee + report cost) / (1 - p) = USD 16 at this p. For an account confirmed as fraud, refund its open charges regardless: they are the cardholder's money, and each refund removes a likely dispute (decision-ladder.md, section 4).
+- For one warned charge whose fraud is not confirmed, refunding pays on fees alone below p x (fee + report cost) / (1 - p) = USD 13 at this p. For an account confirmed as fraud, refund its open charges regardless: they are the cardholder's money, and each refund removes a likely dispute (decision-ladder.md, section 4).
 
 ## 6. Accounts to act on
 
-Proposed steps: hold 3; protect 2; refund and lock 7; review first 1; step-up 71.
+Proposed steps: hold 2; protect 2; refund and lock 7; review first 1; step-up 49.
 
 | account | state | score (first crossing, or peak in the dispute window) | signals then | ring | paid | open undisputed | proposed step (needs a human yes) | expected value | risk of error |
 |---|---|---|---|---|---|---|---|---|---|
-| e6cd1aeb | fraud | 16.5 peak | cvc_or_zip_fail>=1, failures>=5, prepaid>=1, max_risk_score_success>=35, max_attempts_1h>=3 | R1 | USD 1,312 | USD 218 | refund 2 open charge(s) as fraud, lock the account | refund USD 218; expected dispute fees avoided USD 15 | labelled |
-| f0e562b9 | fraud | 13.5 peak | cvc_or_zip_fail>=1, failures>=5, max_risk_score_success>=35, max_attempts_1h>=3 | R1 | USD 294 | USD 49 | refund 1 open charge(s) as fraud, lock the account | refund USD 49; expected dispute fees avoided USD 8 | labelled |
-| 63061b5c | fraud | 20 peak | topups>=2, offsession_no3ds_successes>=1, cvc_or_zip_fail>=1, failures>=5, prepaid>=1, max_risk_score_success>=35, max_attempts_1h>=3 | - | USD 1,213 | USD 398 | refund 2 open charge(s) as fraud, lock the account | refund USD 398; expected dispute fees avoided USD 15 | labelled |
-| 0561c7cb | fraud | 12.5 peak | failures>=5, prepaid>=1, max_risk_score_success>=35, max_attempts_1h>=3 | - | USD 313 | USD 49 | refund 1 open charge(s) as fraud, lock the account | refund USD 49; expected dispute fees avoided USD 8 | labelled |
-| 2cd8c986 | fraud | 4 peak | offsession_no3ds_successes>=1, max_risk_score_success>=35 | - | USD 543 | USD 49 | refund 1 open charge(s) as fraud, lock the account | refund USD 49; expected dispute fees avoided USD 8 | labelled |
-| 5a6b1376 | fraud | 18.5 peak | topups>=2, cvc_or_zip_fail>=1, failures>=5, prepaid>=1, max_risk_score_success>=35, max_attempts_1h>=3 | - | USD 794 | USD 198 | refund 2 open charge(s) as fraud, lock the account | refund USD 198; expected dispute fees avoided USD 15 | labelled |
-| 14986b42 | fraud | 13.5 peak | cvc_or_zip_fail>=1, failures>=5, max_risk_score_success>=35, max_attempts_1h>=3 | R1 | USD 1,143 | USD 447 | refund 3 open charge(s) as fraud, lock the account | refund USD 447; expected dispute fees avoided USD 23 | labelled |
-| d7fd2cc6 | good | 10 peak | failures>=5, prepaid>=1, max_attempts_1h>=3 | - | USD 310 | USD 0 | protect: freeze card changes and balance spend, contact the owner through a known channel | n/a | trusted history now cycling cards: takeover or shared login |
-| b9349eff | immature | 20.5 on 2025-10-19 | cvc_or_zip_fail>=1, failures>=5, prepaid>=1, ip_linked_labelled>=1, max_risk_score_success>=35, max_attempts_1h>=3 | R1 | USD 565 | USD 565 | hold delivery and balance spend pending an identity check | USD 253 | 30% wrong (3 of 10 test accounts, CI 11%-60%) |
-| e3df8888 | good | 9.5 on 2025-07-13 | topups>=2, offsession_no3ds_successes>=1, prepaid>=1, max_attempts_1h>=3 | - | USD 46 | USD 46 | hold delivery and balance spend pending an identity check | USD 253 | 30% wrong (3 of 10 test accounts, CI 11%-60%) |
-| 9ab14d30 | good | 10 peak | failures>=5, prepaid>=1, max_attempts_1h>=3 | - | USD 218 | USD 19 | protect: freeze card changes and balance spend, contact the owner through a known channel | n/a | trusted history now cycling cards: takeover or shared login |
-| 01a78d5f | good | 10 on 2025-09-01 | cvc_or_zip_fail>=1, prepaid>=1, max_attempts_1h>=3 | - | USD 134 | USD 134 | hold delivery and balance spend pending an identity check | USD 253 | 30% wrong (3 of 10 test accounts, CI 11%-60%) |
-| c019b503 | fraud | 0 peak | - | - | USD 516 | USD 128 | review first (possible genuine customer), then refund or contest | refund USD 128; expected dispute fees avoided USD 15 | label may be wrong: long history, one fraud charge |
-| 34518219 | good | 2.5 on 2025-08-08 | max_risk_score_success>=35 | - | USD 502 | USD 502 | step up: 3-D Secure on session, no off-session charges | USD 40 | 88% wrong (53 of 60 test accounts, CI 78%-94%) |
-| beac0c67 | immature | 4 on 2025-11-01 | offsession_no3ds_successes>=1, max_risk_score_success>=35 | - | USD 58 | USD 58 | step up: 3-D Secure on session, no off-session charges | USD 40 | 88% wrong (53 of 60 test accounts, CI 78%-94%) |
-| 3bfd1993 | good | 7 on 2025-09-08 | offsession_no3ds_successes>=1, prepaid>=1, max_risk_score_success>=35 | - | USD 193 | USD 193 | step up: 3-D Secure on session, no off-session charges | USD 40 | 88% wrong (53 of 60 test accounts, CI 78%-94%) |
-| c0ace2bd | good | 3 on 2025-07-20 | max_attempts_1h>=3 | - | USD 68 | USD 68 | step up: 3-D Secure on session, no off-session charges | USD 40 | 88% wrong (53 of 60 test accounts, CI 78%-94%) |
-| 845c228e | immature | 3.5 on 2025-10-07 | topups>=2, offsession_no3ds_successes>=1 | - | USD 145 | USD 145 | step up: 3-D Secure on session, no off-session charges | USD 40 | 88% wrong (53 of 60 test accounts, CI 78%-94%) |
-| 4a59d29d | good | 5.5 on 2025-09-29 | offsession_no3ds_successes>=1, cvc_or_zip_fail>=1 | - | USD 54 | USD 54 | step up: 3-D Secure on session, no off-session charges | USD 40 | 88% wrong (53 of 60 test accounts, CI 78%-94%) |
-| ef85db48 | good | 3.5 on 2025-07-24 | topups>=2, offsession_no3ds_successes>=1 | - | USD 218 | USD 218 | step up: 3-D Secure on session, no off-session charges | USD 40 | 88% wrong (53 of 60 test accounts, CI 78%-94%) |
-| ef175e5d | good | 2.5 on 2025-07-21 | max_risk_score_success>=35 | - | USD 64 | USD 55 | step up: 3-D Secure on session, no off-session charges | USD 40 | 88% wrong (53 of 60 test accounts, CI 78%-94%) |
-| c343ba09 | good | 6 on 2025-09-01 | prepaid>=1, max_attempts_1h>=3 | - | USD 495 | USD 495 | step up: 3-D Secure on session, no off-session charges | USD 40 | 88% wrong (53 of 60 test accounts, CI 78%-94%) |
-| e232c588 | immature | 4 on 2025-10-07 | cvc_or_zip_fail>=1 | - | USD 27 | USD 27 | step up: 3-D Secure on session, no off-session charges | USD 40 | 88% wrong (53 of 60 test accounts, CI 78%-94%) |
-| cd8da303 | immature | 4 on 2025-10-05 | cvc_or_zip_fail>=1 | - | USD 38 | USD 38 | step up: 3-D Secure on session, no off-session charges | USD 40 | 88% wrong (53 of 60 test accounts, CI 78%-94%) |
-| b23ceb79 | good | 4 on 2025-09-01 | cvc_or_zip_fail>=1 | - | USD 196 | USD 196 | step up: 3-D Secure on session, no off-session charges | USD 40 | 88% wrong (53 of 60 test accounts, CI 78%-94%) |
-| 02829b57 | immature | 3 on 2025-10-10 | max_attempts_1h>=3 | - | USD 127 | USD 127 | step up: 3-D Secure on session, no off-session charges | USD 40 | 88% wrong (53 of 60 test accounts, CI 78%-94%) |
-| a80c2a65 | immature | 3.5 on 2025-09-18 | same_amount_max>=3, offsession_no3ds_successes>=1 | - | USD 594 | USD 495 | step up: 3-D Secure on session, no off-session charges | USD 40 | 88% wrong (53 of 60 test accounts, CI 78%-94%) |
-| 5ab1e9aa | immature | 6 on 2025-09-19 | prepaid>=1, max_attempts_1h>=3 | - | USD 76 | USD 76 | step up: 3-D Secure on session, no off-session charges | USD 40 | 88% wrong (53 of 60 test accounts, CI 78%-94%) |
-| e73fed9e | immature | 4 on 2025-10-13 | cvc_or_zip_fail>=1 | - | USD 139 | USD 139 | step up: 3-D Secure on session, no off-session charges | USD 40 | 88% wrong (53 of 60 test accounts, CI 78%-94%) |
-| 2978d7f4 | immature | 6 on 2025-10-11 | prepaid>=1, max_attempts_1h>=3 | - | USD 38 | USD 38 | step up: 3-D Secure on session, no off-session charges | USD 40 | 88% wrong (53 of 60 test accounts, CI 78%-94%) |
-54 more in evaluation.json.
+| e6cd1aeb | fraud | 12.5 peak | failures>=5, distinct_cards>=3, max_risk_score_success>=35, max_attempts_1h>=3 | R1 | USD 1,312 | USD 218 | refund 2 open charge(s) as fraud, lock the account | refund USD 218; expected dispute fees avoided USD 14 | labelled |
+| f0e562b9 | fraud | 9.5 peak | failures>=5, max_risk_score_success>=35, max_attempts_1h>=3 | R1 | USD 294 | USD 49 | refund 1 open charge(s) as fraud, lock the account | refund USD 49; expected dispute fees avoided USD 7 | labelled |
+| 63061b5c | fraud | 17 peak | topups>=2, offsession_no3ds_successes>=1, failures>=5, distinct_cards>=3, max_risk_score_success>=35, max_attempts_1h>=3 | - | USD 1,213 | USD 398 | refund 2 open charge(s) as fraud, lock the account | refund USD 398; expected dispute fees avoided USD 14 | labelled |
+| 0561c7cb | fraud | 12.5 peak | failures>=5, distinct_cards>=3, max_risk_score_success>=35, max_attempts_1h>=3 | - | USD 313 | USD 49 | refund 1 open charge(s) as fraud, lock the account | refund USD 49; expected dispute fees avoided USD 7 | labelled |
+| 2cd8c986 | fraud | 4.5 peak | offsession_no3ds_successes>=1, max_risk_score_success>=35 | - | USD 543 | USD 49 | refund 1 open charge(s) as fraud, lock the account | refund USD 49; expected dispute fees avoided USD 7 | labelled |
+| 5a6b1376 | fraud | 12 peak | topups>=2, failures>=5, max_risk_score_success>=35, max_attempts_1h>=3 | - | USD 794 | USD 198 | refund 2 open charge(s) as fraud, lock the account | refund USD 198; expected dispute fees avoided USD 14 | labelled |
+| 14986b42 | fraud | 12.5 peak | failures>=5, distinct_cards>=3, max_risk_score_success>=35, max_attempts_1h>=3 | R1 | USD 1,143 | USD 447 | refund 3 open charge(s) as fraud, lock the account | refund USD 447; expected dispute fees avoided USD 21 | labelled |
+| d7fd2cc6 | good | 10 peak | failures>=5, distinct_cards>=3, max_attempts_1h>=3 | - | USD 310 | USD 0 | protect: freeze card changes and balance spend, contact the owner through a known channel | n/a | trusted history now cycling cards: takeover or shared login |
+| b9349eff | immature | 12.5 on 2025-10-19 | failures>=5, distinct_cards>=3, max_risk_score_success>=35, max_attempts_1h>=3 | R1 | USD 565 | USD 565 | hold delivery and balance spend pending an identity check | USD 272 | 25% wrong (1 of 4 test accounts, CI 5%-70%) |
+| 9ab14d30 | good | 10 peak | failures>=5, distinct_cards>=3, max_attempts_1h>=3 | - | USD 218 | USD 19 | protect: freeze card changes and balance spend, contact the owner through a known channel | n/a | trusted history now cycling cards: takeover or shared login |
+| 3e94df06 | immature | 13 on 2025-08-09 | same_amount_max>=3, topups>=2, offsession_no3ds_successes>=1, distinct_cards>=3, max_attempts_1h>=3 | - | USD 162 | USD 162 | hold delivery and balance spend pending an identity check | USD 272 | 25% wrong (1 of 4 test accounts, CI 5%-70%) |
+| c019b503 | fraud | 0 peak | - | - | USD 516 | USD 128 | review first (possible genuine customer), then refund or contest | refund USD 128; expected dispute fees avoided USD 14 | label may be wrong: long history, one fraud charge |
+| 34518219 | immature | 4.5 on 2025-08-23 | offsession_no3ds_successes>=1, max_risk_score_success>=35 | - | USD 502 | USD 502 | step up: 3-D Secure on session, no off-session charges | USD 50 | 86% wrong (24 of 28 test accounts, CI 69%-94%) |
+| beac0c67 | immature | 4.5 on 2025-11-01 | offsession_no3ds_successes>=1, max_risk_score_success>=35 | - | USD 58 | USD 58 | step up: 3-D Secure on session, no off-session charges | USD 50 | 86% wrong (24 of 28 test accounts, CI 69%-94%) |
+| 3bfd1993 | immature | 4.5 on 2025-09-08 | offsession_no3ds_successes>=1, max_risk_score_success>=35 | - | USD 193 | USD 193 | step up: 3-D Secure on session, no off-session charges | USD 50 | 86% wrong (24 of 28 test accounts, CI 69%-94%) |
+| 845c228e | immature | 4.5 on 2025-10-07 | topups>=2, offsession_no3ds_successes>=1 | - | USD 145 | USD 145 | step up: 3-D Secure on session, no off-session charges | USD 50 | 86% wrong (24 of 28 test accounts, CI 69%-94%) |
+| ef85db48 | immature | 4.5 on 2025-07-24 | topups>=2, offsession_no3ds_successes>=1 | - | USD 218 | USD 218 | step up: 3-D Secure on session, no off-session charges | USD 50 | 86% wrong (24 of 28 test accounts, CI 69%-94%) |
+| c343ba09 | immature | 6 on 2025-09-01 | distinct_cards>=3, max_attempts_1h>=3 | - | USD 495 | USD 495 | step up: 3-D Secure on session, no off-session charges | USD 50 | 86% wrong (24 of 28 test accounts, CI 69%-94%) |
+| 02829b57 | immature | 6 on 2025-10-10 | distinct_cards>=3, max_attempts_1h>=3 | - | USD 127 | USD 127 | step up: 3-D Secure on session, no off-session charges | USD 50 | 86% wrong (24 of 28 test accounts, CI 69%-94%) |
+| a80c2a65 | immature | 4.5 on 2025-09-18 | same_amount_max>=3, offsession_no3ds_successes>=1 | - | USD 594 | USD 495 | step up: 3-D Secure on session, no off-session charges | USD 50 | 86% wrong (24 of 28 test accounts, CI 69%-94%) |
+| 5ab1e9aa | immature | 6 on 2025-09-19 | distinct_cards>=3, max_attempts_1h>=3 | - | USD 76 | USD 76 | step up: 3-D Secure on session, no off-session charges | USD 50 | 86% wrong (24 of 28 test accounts, CI 69%-94%) |
+| 2978d7f4 | immature | 6 on 2025-10-11 | distinct_cards>=3, max_attempts_1h>=3 | - | USD 38 | USD 38 | step up: 3-D Secure on session, no off-session charges | USD 50 | 86% wrong (24 of 28 test accounts, CI 69%-94%) |
+| e3df8888 | good | 6 on 2025-07-13 | distinct_cards>=3, max_attempts_1h>=3 | - | USD 46 | USD 46 | step up: 3-D Secure on session, no off-session charges | USD 50 | 86% wrong (24 of 28 test accounts, CI 69%-94%) |
+| 34382fe0 | immature | 7 on 2025-07-18 | topups>=2, offsession_no3ds_successes>=1, max_risk_score_success>=35 | - | USD 36 | USD 36 | step up: 3-D Secure on session, no off-session charges | USD 50 | 86% wrong (24 of 28 test accounts, CI 69%-94%) |
+| c69368b0 | immature | 4.5 on 2025-09-12 | topups>=2, offsession_no3ds_successes>=1 | - | USD 274 | USD 274 | step up: 3-D Secure on session, no off-session charges | USD 50 | 86% wrong (24 of 28 test accounts, CI 69%-94%) |
+| 2ac1e9f0 | immature | 6 on 2025-08-10 | distinct_cards>=3, max_attempts_1h>=3 | - | USD 147 | USD 147 | step up: 3-D Secure on session, no off-session charges | USD 50 | 86% wrong (24 of 28 test accounts, CI 69%-94%) |
+| f3d2df26 | immature | 4.5 on 2025-07-29 | same_amount_max>=3, offsession_no3ds_successes>=1 | - | USD 300 | USD 300 | step up: 3-D Secure on session, no off-session charges | USD 50 | 86% wrong (24 of 28 test accounts, CI 69%-94%) |
+| cf7b93f0 | immature | 4.5 on 2025-10-08 | offsession_no3ds_successes>=1, max_risk_score_success>=35 | - | USD 63 | USD 63 | step up: 3-D Secure on session, no off-session charges | USD 50 | 86% wrong (24 of 28 test accounts, CI 69%-94%) |
+| 347123bf | immature | 6 on 2025-09-22 | distinct_cards>=3, max_attempts_1h>=3 | - | USD 198 | USD 198 | step up: 3-D Secure on session, no off-session charges | USD 50 | 86% wrong (24 of 28 test accounts, CI 69%-94%) |
+| 6faf74cc | immature | 4.5 on 2025-11-01 | offsession_no3ds_successes>=1, max_risk_score_success>=35 | - | USD 157 | USD 157 | step up: 3-D Secure on session, no off-session charges | USD 50 | 86% wrong (24 of 28 test accounts, CI 69%-94%) |
+31 more in evaluation.json.
 
-Holds and step-ups fire on the first charge in the dispute window whose score reached the threshold; trust is read at that charge, so an account cannot age into trust during a burst. Risk of error is the share of test accounts flagged by the same first-crossing rule (charges in their first dispute window, before any label) that were not fraud. Expected value = that precision x median cash loss per fraud account (USD 368) minus the error share x median monthly good margin (USD 34) x abandon rate. Refunds: a confirmed-fraud account's open charges are the cardholder's money; refund them and lock the account; the fees line is p (section 5) x (dispute fee + report cost) per charge. Accounts already trusted when they first crossed go to the review list, unless they are cycling cards now.
+Holds and step-ups fire on the first charge in the dispute window whose score reached the threshold; trust is read at that charge, so an account cannot age into trust during a burst. Risk of error is the share of test accounts flagged by the same first-crossing rule (charges in their first dispute window, before any label) that were not fraud. Expected value = that precision x median cash loss per fraud account (USD 368) minus the error share x median monthly good margin (USD 33) x abandon rate. Refunds: a confirmed-fraud account's open charges are the cardholder's money; refund them and lock the account; the fees line is p (section 5) x (dispute fee + report cost) per charge. Accounts already trusted when they first crossed go to the review list, unless they are cycling cards now.
 
 ## 7. Disputes worth contesting
 
@@ -182,7 +176,7 @@ Contest only where the cardholder clearly used the service. A CE 3.0 pattern is 
 | c019b503 | labelled, but long paid history and one fraud charge | label noise or friendly fraud: check usage before refunding; consider contesting |
 | 02d0e5b1 | labelled, but long paid history and one fraud charge | label noise or friendly fraud: check usage before refunding; consider contesting |
 | 9ab14d30 | trusted account now cycling cards (16 high-risk declines in the window) | account takeover or shared login: contact through a known channel, reset credentials; do not refund its history |
-| 548dac1d, 846406e2, 9a03a24c, c2b9561f, 5757d244, 6a15b4b0, 93098531, 5be56026, 065ee593, 6ad6a108, 34a96b22, 5caafad4 and 68 more | 80 account(s) crossed a threshold only after they were trusted | likely good: leave alone unless a second, independent signal appears |
+| 548dac1d, c2b9561f, 6a15b4b0, 93098531, 065ee593, 05a201e8, ae1ba7ff, 028233ef, a908d994, 9694fc43, acd81220, 8551cc0e and 30 more | 42 account(s) crossed a threshold only after they were trusted | likely good: leave alone unless a second, independent signal appears |
 | 2d0c0b1e, cea8b50f; a49c4252, 4301310a; 02587995, 53345b8b; fb77e7ce, 48189e5b; 7fcfce46, f38db8bb; 9f07a62a, 1e852b6b and 16 more groups | 22 group(s) share a card with no declines and no labels | household, team or agency card: not a ring unless other evidence appears |
 
 ## 9. Rings (hindsight graph, review aid only)
@@ -296,17 +290,17 @@ graph LR
 
 | successful charges | fraud charges | good charges |
 |---|---|---|
-| off-session, no 3-D Secure | 80% (94/118, 72%-86%) | 73% (4078/5577, 72%-74%) |
-| 3-D Secure authenticated | 0% (0/118, 0%-3%) | 7% (371/5577, 6%-7%) |
-| wallet that hides the card fingerprint | 14% (17/118, 9%-22%) | 2% (133/5577, 2%-3%) |
-| prepaid card in the window | 48% (57/118, 39%-57%) | 1% (55/5577, 1%-1%) |
+| off-session, no 3-D Secure | 80% (94/118, 72%-86%) | 74% (3349/4538, 72%-75%) |
+| 3-D Secure authenticated | 0% (0/118, 0%-3%) | 6% (289/4538, 6%-7%) |
+| wallet that hides the card fingerprint | 14% (17/118, 9%-22%) | 2% (99/4538, 2%-3%) |
+| prepaid card in the window | 48% (57/118, 39%-57%) | 1% (47/4538, 1%-1%) |
 | processor risk score, 25% quantile | 44.2 | 9 |
 | processor risk score, 50% quantile | 53 | 15 |
 | processor risk score, 75% quantile | 60 | 22 |
 | processor risk score, 90% quantile | 64 | 31 |
 
-- Step-up rule (best on train): score >= step-up threshold 2.5. Test: 95% of fraud loss gated, 9% of good revenue touched.
-- Hold rule (best on train): early fraud warning already received on the account. Test: 44% of fraud loss gated, 0% of good revenue touched.
+- Step-up rule (best on train): score >= step-up threshold 4.5. Test: 87% of fraud loss gated, 5% of good revenue touched.
+- Hold rule (best on train): early fraud warning already received on the account. Test: 63% of fraud loss gated, 0% of good revenue touched.
 - Do not deploy as written (touch 30% or more of good revenue on test): account not yet trusted (under 30 days of paid history, no non-card history); off-session charge on an account never 3-D Secure authenticated.
 - At an account's first early fraud warning, refund its other open charges and hold it: 98% of fraud disputes were filed after that point.
 - 3-D Secure cannot run on off-session payments or on most wallets. For a flagged off-session charge, ask the customer to pay on session instead of charging the saved card.
@@ -341,7 +335,7 @@ These are estimates from the export. The processor's monitoring report governs; 
 
 ## 12. Method and limits
 
-- Features use only events strictly before each cutoff; another account's label counts only after it arrived. Weights and thresholds were fitted on accounts whose first success is on or before 2025-06-21T01:35:00Z; the test cohort runs to 2025-09-06T23:50:01Z; later accounts are immature and excluded from both.
+- Features use only events strictly before each cutoff; another account's label counts only after it arrived. Weights and thresholds were fitted on accounts whose first success is on or before 2025-05-10T02:01:54Z; the test cohort runs to 2025-07-13T23:50:01Z; later accounts are immature and excluded from both.
 - The ring graph uses the whole history and is never a score input.
-- Positives: 10 train, 8 test. Small samples make every interval wide; results are hypotheses until a shadow run on new traffic confirms them.
+- Positives: 7 train, 5 test. Small samples make every interval wide; results are hypotheses until a shadow run on new traffic confirms them.
 - Not proven here: that friction stops a gated charge, that a held account was fraud, or that a refund prevented a specific dispute.

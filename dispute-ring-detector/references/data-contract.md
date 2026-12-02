@@ -1,7 +1,7 @@
 Owns: the input tables and columns, normalised values, the Stripe field mapping, the read-only export recipe, identifier hashing and the export checks.
 Load when: SKILL.md step 1 (export), or any time a script exits 2 (data contract).
 Does not own: what each feature means (see [signals.md](signals.md)); labels and leakage rules (see [method.md](method.md), section "Labels").
-Status: PROVEN: the kinds of data (charges with declines and risk outcome, disputes, warnings, refunds, account creation, balance top-ups, login IPs, non-card payments) were all used in the one real run. DOCUMENTED: this CSV contract and the Stripe field mapping, checked against Stripe's API reference on 2026-12-01. PROPOSED: mappings for other processors.
+Status: the method was used once on one merchant's data; the packaged scripts were written afterwards and are tested on synthetic data only. USED ONCE: the kinds of data (charges with declines and risk outcome, disputes, warnings, refunds, account creation, balance top-ups, login IPs, non-card payments) were all used in the one real run. DOCUMENTED: this CSV contract and the Stripe field mapping, checked against Stripe's API reference on 2026-12-01. PROPOSED: mappings for other processors.
 
 ## 1. Tables
 

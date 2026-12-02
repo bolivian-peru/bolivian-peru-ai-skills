@@ -357,15 +357,34 @@ def account_labels(ds, fraud_reasons=("fraudulent",), label_mode="efw_or_dispute
     return info
 
 
-def maturity_days(info, default=120.0, low=14.0, high=120.0):
-    """Days a new paying account needs before 'no label yet' may be read as 'good'."""
-    lags = sorted((v["label_at"] - v["first_success"]) / DAY for v in info.values()
-                  if v["label_at"] is not None and v["first_success"] is not None and v["label_at"] >= v["first_success"])
+DISPUTE_WINDOW_DAYS = 120.0
+MATURITY_FLOOR_DAYS = 60.0
+
+
+def maturity_days(info, data_end, train_frac=2.0 / 3.0, window=DISPUTE_WINDOW_DAYS, floor=MATURITY_FLOOR_DAYS,
+                  q=0.9):
+    """Days a new paying account needs before 'no label yet' may be read as 'good'.
+
+    Measured on training-period accounts only (the earliest `train_frac` of first successful charges) and only on
+    those whose first success is at least the dispute window before the end of the data, so every label they could
+    get has had time to arrive (no right-censoring). Labels later than the window are capped at it. With fewer than
+    MIN_POSITIVES such labelled accounts the full window is used. Never below `floor` or above `window`.
+    """
+    firsts = sorted(v["first_success"] for v in info.values() if v["first_success"] is not None)
+    if not firsts:
+        return window, "default %d days (no successful charges)" % window
+    train_end = quantile(firsts, train_frac)
+    observable = data_end - window * DAY
+    lags = sorted(min(window, (v["label_at"] - v["first_success"]) / DAY) for v in info.values()
+                  if v["first_success"] is not None and v["first_success"] <= min(train_end, observable)
+                  and v["label_at"] is not None and v["label_at"] >= v["first_success"])
     if len(lags) < MIN_POSITIVES:
-        return default, "default %d days (fewer than %d labelled accounts to measure a lag)" % (default, MIN_POSITIVES)
-    value = min(high, max(low, math.ceil(quantile(lags, 0.9))))
-    return value, "90th percentile of first-success-to-label lag over %d labelled accounts, clamped to %d-%d days" % (
-        len(lags), low, high)
+        return window, ("default %d days (%d labelled training accounts with a full %d-day dispute window; need %d)"
+                        % (window, len(lags), window, MIN_POSITIVES))
+    value = min(window, max(floor, math.ceil(quantile(lags, q))))
+    return value, ("%dth percentile of first-success-to-label lag over %d labelled training accounts whose first "
+                   "charge is at least %d days before data end, clamped to %d-%d days"
+                   % (round(q * 100), len(lags), window, floor, window))
 
 
 def label_state(v, mature_cut):
@@ -425,18 +444,23 @@ class LinkIndex(object):
         return self.degree_before(entity, t) <= self.caps[entity[0]]
 
     def linked_to_labelled(self, entity, account, t):
-        """True if another account that used this entity before t was already labelled before t."""
+        """Time the link became knowable if another account that used this entity before t was already labelled
+        before t, else None. The time is returned so the leakage guard can check it."""
         if not self.within_cap(entity, t):
-            return False
+            return None
         for known, other in self.labelled_known.get(entity, ()):
             if known >= t:
-                return False
+                return None
             if other != account:
-                return True
-        return False
+                return known
+        return None
 
     def shared_before(self, entity, t):
-        return 2 <= self.degree_before(entity, t) <= self.caps[entity[0]]
+        """First-seen time of the second account on this entity if it was shared before t (within cap), else None."""
+        degree = self.degree_before(entity, t)
+        if 2 <= degree <= self.caps[entity[0]]:
+            return self.first_times[entity][degree - 1]
+        return None
 
 
 # ---------------------------------------------------------------- features
@@ -461,25 +485,42 @@ def _max_in_window(times, span):
 
 
 def guard_before(events, t, what):
-    late = [e for e in events if e >= t]
+    late = [e for e in events if e is not None and e >= t]
     if late:
         raise LeakageError("%s: %d event(s) at or after the cutoff %s" % (what, len(late), fmt_time(t)))
 
 
+# Extra feature families: callables (ds, account, t, window_s) -> (features dict, source event times used).
+# Their source times go through the same guard as the built-in families.
+EXTRA_FEATURES = []
+
+
 def features_at(ds, account, t, window_s, links, info):
-    """Features of `account` from events strictly before `t`, counts over the trailing window [t - window, t)."""
+    """Features of `account` from events strictly before `t`, counts over the trailing window [t - window, t).
+
+    Every family records the times of the raw source events it read in `used`; after all features are computed
+    each family is checked against the cutoff, so a slicing or filtering mistake raises LeakageError instead of
+    silently reading the future.
+    """
     attempts = ds.by_account.get(account, [])
     times = ds.times_by_account.get(account, [])
     lo_i, hi_i = bisect_left(times, t - window_s), bisect_left(times, t)
     window = attempts[lo_i:hi_i]
     before = attempts[:hi_i]
-    guard_before([x["t"] for x in before], t, "attempts of %s" % account)
     acc = ds.accounts[account]
     v = info[account]
+    used = {"attempts": [x["t"] for x in before]}
     successes = [x for x in window if x["outcome"] == "succeeded"]
     failures = [x for x in window if x["outcome"] != "succeeded"]
     scores = [x["risk_score"] for x in successes if x["risk_score"] is not None]
     amounts = Counter(round(x["amount"], 2) for x in successes)
+    refunds = [r for x in before for r in ds.refunds_by_att.get(x["id"], [])
+               if t - window_s <= r["t"] < t and r["reason"] != "fraudulent"]
+    efws = [e for x in before for e in ds.efw_by_att.get(x["id"], []) if e["t"] < t]
+    used["refunds"] = [r["t"] for r in refunds]
+    used["warnings"] = [e["t"] for e in efws]
+    noncard = acc["first_noncard_at"] is not None and acc["first_noncard_at"] < t
+    used["account"] = [acc["first_noncard_at"]] if noncard else []  # created_at may equal t (signup = first attempt)
     f = {
         "attempts": len(window), "successes": len(successes), "failures": len(failures),
         "risk_blocks": sum(1 for x in failures if x["outcome"] == "blocked" or x["risk_level"] == "highest"),
@@ -497,13 +538,12 @@ def features_at(ds, account, t, window_s, links, info):
         "cvc_or_zip_fail": int(any(x["cvc"] == "fail" or x["postal"] == "fail" for x in window)),
         "country_mismatch": int(any(x["card_country"] and x["billing_country"]
                                     and x["card_country"] != x["billing_country"] for x in window)),
-        "prior_refunds": sum(1 for x in before for r in ds.refunds_by_att.get(x["id"], [])
-                             if t - window_s <= r["t"] < t and r["reason"] != "fraudulent"),
-        "efw_before": sum(1 for x in before for e in ds.efw_by_att.get(x["id"], []) if e["t"] < t),
+        "prior_refunds": len(refunds),
+        "efw_before": len(efws),
         "prior_3ds_authenticated": int(any(x["three_ds"] == "authenticated" and x["outcome"] == "succeeded"
                                            for x in before)),
         "account_age_days": (t - acc["created_at"]) / DAY,
-        "has_noncard_history": int(acc["first_noncard_at"] is not None and acc["first_noncard_at"] < t),
+        "has_noncard_history": int(noncard),
         "disposable_email": int(acc["email_kind"] in ("disposable",)),
         "webmail_email": int(acc["email_kind"] == "webmail"),
     }
@@ -512,22 +552,39 @@ def features_at(ds, account, t, window_s, links, info):
     first = v["first_attempt"]
     f["minutes_signup_to_first_attempt"] = ((first - acc["created_at"]) / 60.0
                                             if first is not None and first < t and t - first <= window_s else None)
+    if f["minutes_signup_to_first_attempt"] is not None:
+        used["attempts"].append(first)
     if ds.has_balance:
         spends = [e[0] for e in ds.balance_by_account.get(account, []) if e[1] == "spend" and e[0] < t]
-        f["fast_spend_topups"] = sum(1 for x in successes if x["purpose"] == "topup"
-                                     and any(x["t"] <= s < min(x["t"] + HOUR, t) for s in spends))
+        hits = [s for x in successes if x["purpose"] == "topup"
+                for s in [next((s for s in spends if x["t"] <= s < min(x["t"] + HOUR, t)), None)] if s is not None]
+        f["fast_spend_topups"] = len(hits)
+        used["balance"] = hits
     else:
         f["fast_spend_topups"] = None
     flags = {"ip": 0, "card": 0, "device": 0}
     shared = 0
+    used["links"] = []
     for x in window:
         for kind in ENTITY_TYPES:
-            if x[kind] and not flags[kind] and links.linked_to_labelled((kind, x[kind]), account, t):
-                flags[kind] = 1
-        if x["card"] and links.shared_before(("card", x["card"]), t):
-            shared = 1
+            if x[kind] and not flags[kind]:
+                known = links.linked_to_labelled((kind, x[kind]), account, t)
+                if known is not None:
+                    flags[kind] = 1
+                    used["links"].append(known)
+        if x["card"]:
+            seen = links.shared_before(("card", x["card"]), t)
+            if seen is not None:
+                shared = 1
+                used["links"].append(seen)
     f["ip_linked_labelled"], f["card_linked_labelled"], f["device_linked_labelled"] = flags["ip"], flags["card"], flags["device"]
     f["shared_card"] = shared
+    for extra in EXTRA_FEATURES:
+        values, sources = extra(ds, account, t, window_s)
+        f.update(values)
+        used["extra:%s" % getattr(extra, "__name__", "feature")] = list(sources)
+    for family, stamps in used.items():
+        guard_before(stamps, t, "%s of %s" % (family, account))
     return f
 
 
@@ -621,11 +678,34 @@ def signal_stats(rows, signal, p0, positives, strength=5.0):
     }
 
 
+SELECTION_ALPHA = 0.025   # one-sided error of the 95% Wilson lower bound
+VALIDATION_FRAC = 1.0 / 3.0
+
+
+def _split_validation(rows, frac=VALIDATION_FRAC):
+    """Latest `frac` of training rows by first successful charge, when rows carry that time; else no validation."""
+    if not rows or not all(r.get("first_success_at") for r in rows):
+        return rows, []
+    ordered = sorted(rows, key=lambda r: parse_time(r["first_success_at"]))
+    cut = int(round(len(ordered) * (1.0 - frac)))
+    return ordered[:cut], ordered[cut:]
+
+
+def contradicted(st, p0):
+    """Held-out evidence against a signal: it fired, and even the Wilson upper bound of its precision is at or below
+    the held-out base rate (lift upper bound <= 1)."""
+    return bool(st["flagged"]) and st["precision_hi"] <= p0
+
+
 def fit_weights(rows, signals, strength=5.0, min_hits=2, max_points=4.0):
     """Transparent additive score: one signal per family, points = log2(smoothed lift) capped, in half points.
 
-    A signal earns points only when it is behavioural, has at least `min_hits` positives and the Wilson lower bound
-    of its precision beats the base rate. Within a family the signal with the most conservative excess hits wins.
+    Multiple-testing guard: the training cohort is split by time into a selection part (earliest two thirds) and a
+    held-out validation part (latest third). A signal earns points only when it is behavioural, has at least
+    `min_hits` positives in the selection part, the Wilson lower bound of its lift there is above 1, and the
+    validation part does not contradict it. Points come from the whole training cohort. Within a family the signal
+    with the most conservative excess hits wins. Correlated signals add up, so the score ranks; it is not a
+    probability.
     """
     for s in signals:
         if s["scorable"] and s["feature"] in IDENTITY_FEATURES:
@@ -636,17 +716,36 @@ def fit_weights(rows, signals, strength=5.0, min_hits=2, max_points=4.0):
                                  % (positives, len(rows) - positives, MIN_POSITIVES, MIN_NEGATIVES))
     p0 = positives / float(len(rows))
     stats = [signal_stats(rows, s, p0, positives, strength) for s in signals]
+    select, valid = _split_validation(rows)
+    sel_pos = sum(r["is_fraud"] for r in select)
+    sel_p0 = sel_pos / float(len(select)) if select else 0.0
+    val_pos = sum(r["is_fraud"] for r in valid)
+    val_p0 = val_pos / float(len(valid)) if valid else 0.0
     by_key = {s["key"]: s for s in signals}
-    chosen = {}
+    sel_stats = {s["key"]: signal_stats(select, s, sel_p0, sel_pos, strength) for s in signals}
+    val_stats = {s["key"]: signal_stats(valid, s, val_p0, val_pos, strength) for s in signals} if valid else {}
+    tested = [s for s in signals if s["scorable"]]
+    chosen, rejected = {}, []
     for st in sorted(stats, key=lambda x: (-x["excess_hits"], -x["hits"], x["key"])):
-        if not st["scorable"] or st["hits"] < min_hits or st["precision_lo"] <= p0 or st["family"] in chosen:
+        if not st["scorable"] or st["family"] in chosen:
+            continue
+        sel = sel_stats[st["key"]]
+        if sel["hits"] < min_hits or not sel_p0 or sel["precision_lo"] <= sel_p0:
+            continue
+        val = val_stats.get(st["key"])
+        if val is not None and val_p0 and contradicted(val, val_p0):
+            rejected.append(st["key"])
             continue
         points = round(2.0 * min(max_points, math.log2(st["lift_smoothed"]))) / 2.0
         if points <= 0:
             continue
-        chosen[st["family"]] = dict(by_key[st["key"]], points=points, train=st)
+        chosen[st["family"]] = dict(by_key[st["key"]], points=points, train=st, selection=sel, validation=val)
     weights = [chosen[f] for f in sorted(chosen)]
-    return {"base_rate": p0, "positives": positives, "accounts": len(rows), "signals": weights, "candidates": stats}
+    return {"base_rate": p0, "positives": positives, "accounts": len(rows), "signals": weights, "candidates": stats,
+            "selection": {"candidates_tested": len(tested), "expected_false_winners": len(tested) * SELECTION_ALPHA,
+                          "alpha": SELECTION_ALPHA, "selection_accounts": len(select), "selection_positives": sel_pos,
+                          "validation_accounts": len(valid), "validation_positives": val_pos,
+                          "contradicted": rejected}}
 
 
 def score_row(row, weights):

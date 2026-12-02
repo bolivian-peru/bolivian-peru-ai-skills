@@ -1,7 +1,7 @@
 Owns: the anonymised results from the one real run this skill was built on.
 Load when: calibrating expectations before a first run, or explaining why a default exists.
 Does not own: definitions (see [signals.md](signals.md)), method (see [method.md](method.md)) and any external fact (none are stated here).
-Status: PROVEN on one dataset only. These are hypotheses for your data, never benchmarks.
+Status: the method was used once on one merchant's data; the packaged scripts were written afterwards and are tested on synthetic data only. Observed once, on one dataset; nothing here is proven. These are hypotheses for your data, never benchmarks.
 
 # Field notes from one prepaid-balance subscription merchant
 
