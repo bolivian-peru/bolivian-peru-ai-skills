@@ -216,6 +216,7 @@ A helper code is never read as a verb code: helper 3 is not a cap and helper 4 i
 | [references/outcomes-and-metrics.md](references/outcomes-and-metrics.md) | Grading evidence, recording an outcome, reporting a metric. |
 | [references/reply-standard.md](references/reply-standard.md) | Writing any reply or follow-up; quoting a fact or price. |
 | [references/negotiation-doctrine.md](references/negotiation-doctrine.md) | A bargaining, partner or supplier thread. |
+| [references/offer-and-persuasion.md](references/offer-and-persuasion.md) | Building or wording an offer, choosing the paid step, a first line, a discovery question, an objection. [PROPOSED] |
 | [references/sales-loops.md](references/sales-loops.md) | A proactive loop or a reviewed batch. |
 | [references/partner-program.md](references/partner-program.md) | Vetting, link exchange, listings, link checks. |
 | [references/niche-b2b-outreach.md](references/niche-b2b-outreach.md) | An outreach campaign, dossier or cold mail. |

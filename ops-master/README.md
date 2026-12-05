@@ -33,6 +33,7 @@ the agent does the routine work. the owner keeps the money. every message goes o
 - 💸 **sales loops** for renewals, win-backs, upsells and abandoned checkouts
 - 🤝 **partner program** where their link goes live before yours
 - 🎯 **niche b2b outreach** with a dossier per company and one honest email
+- 🧲 **offer and persuasion** rules: a value check, an offer card, discovery questions and honest answers to objections, with no invented urgency or guarantees
 - 🗂️ **a board of record** with decisions, tasks, receipts and a daily owner brief
 - 🪜 **an autonomy ladder** where agents earn the right to send, one message class at a time
 
